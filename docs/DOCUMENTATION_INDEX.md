@@ -31,21 +31,21 @@ record).
 | [DATA_DICTIONARY.md](DATA_DICTIONARY.md) | Every public field and contract, end to end | current | EN |
 | [FRONTEND_DESIGN.md](FRONTEND_DESIGN.md) | Design system: tokens, typography, layout, components, states, Dos & Don'ts | binding | EN |
 | [DEVELOPMENT_SETUP.md](DEVELOPMENT_SETUP.md) | Local setup, migrations, fixtures, i18n add-a-language runbook | current | EN |
+| [DOCUMENTATION_INDEX.md](DOCUMENTATION_INDEX.md) | This index: inventory of the project documentation | current | EN |
 | [LOCAL_PLAYBOOK.md](LOCAL_PLAYBOOK.md) | End-to-end local workflow with fictional data and cautious reset policy | current | EN |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | Deployment: production build, container, Cloudflare Workers, LXC test host | current | EN |
 | [OPERATIONS.md](OPERATIONS.md) | Operations manual: env matrix, monitoring, backup/restore drills, rollback | current | EN |
 | [OSM_INTEGRATION.md](OSM_INTEGRATION.md) | OSM tile proxy and geocoder: usage policy, caching, attribution, rate limits | current | EN |
+| [MAP_AUDIT_2026_08_09.md](MAP_AUDIT_2026_08_09.md) | Dated audit record of the map (findings consolidated 2026-08-09) | historical | IT |
 | [MODERATION.md](MODERATION.md) | Moderation: community-driven model (ADR 0021), residual legal-emergency powers, photo-upload removal | current | EN |
 | [PRIVACY_AND_SAFETY.md](PRIVACY_AND_SAFETY.md) | Privacy and safety rules, data-subject rights, contributor accounts | current | EN |
 | [TERMS_OF_USE.md](TERMS_OF_USE.md) | Terms of use (canonical versioned document) | in force | EN |
 | [ACCESSIBILITY_STATEMENT.md](ACCESSIBILITY_STATEMENT.md) | WCAG 2.2 AA conformance statement, reporting channels, review schedule | in force | EN |
 | [OPEN_SOURCE.md](OPEN_SOURCE.md) | Open-source and open-data licensing (AGPL, ODbL, CC BY-SA docs) | current | EN |
+| [REFACTORING_MAP.md](REFACTORING_MAP.md) | Refactoring analysis of the large map component: measurements and proposed split | draft | EN |
 | [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md) | Release preparation checklist | current | EN |
 | [roadmap.md](roadmap.md) | Consolidated development plan, current state, direction, next steps | current | EN |
 | [SITEMAP.md](SITEMAP.md) | Routes and information architecture, per-route specs and contracts | current | EN |
-| [REFACTORING_MAP.md](REFACTORING_MAP.md) | Refactoring analysis of the large map component: measurements and proposed split | draft | EN |
-| [MAP_AUDIT_2026_08_09.md](MAP_AUDIT_2026_08_09.md) | Dated audit record of the map (findings consolidated 2026-08-09) | historical | IT |
-| [DOCUMENTATION_INDEX.md](DOCUMENTATION_INDEX.md) | This index: inventory of the project documentation | current | EN |
 
 ## docs/legal/ — legal deliverables
 
