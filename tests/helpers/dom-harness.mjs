@@ -9,8 +9,10 @@
 //
 // How it works, mirroring the render harness in tests/pages-render.test.mjs:
 //   1. it transpiles the real app/lib + app/components + client pages to ESM
-//      in a temp tree INSIDE the repo (tests/.dom-tmp-*) so react, react-dom
-//      and @testing-library resolve from the repo node_modules,
+//      in a temp tree (tests/.dom-tmp-* or, during `npm run coverage`, under
+//      .coverage/trees/osdb-dom-* so the reporter can attribute lines to the
+//      client sources) so react, react-dom and @testing-library resolve from
+//      the repo node_modules,
 //   2. it shadows `next/link` and `next/navigation` with controllable stubs
 //      (the navigation mock records router.push calls and lets tests set the
 //      params for /records/[id]),
@@ -25,12 +27,13 @@
 // ISOLATION CONTRACT (QA t_5084202a): the transpile tree is created with
 // mkdtemp INSIDE this process (one dir per test FILE — node --test runs each
 // file in its own process) and removed ONLY by this file's own `after()` hook
-// below. No test file may ever share, reuse, glob-delete or pre-seed
-// tests/.dom-tmp-*: a shared build dir is exactly the race that the t_5084202a
-// investigation disproved but must stay impossible. If a future refactor makes
-// a component prop required (like navLabels in PR #120), the DOM test that
-// renders it fails DETERMINISTICALLY with a contract-guard message — not with
-// an intermittent TypeError on an undefined prop.
+// below — except in coverage mode, where it survives under .coverage/trees so
+// the coverage report can read it. No test file may ever share, reuse,
+// glob-delete or pre-seed these trees: a shared build dir is exactly the race
+// that the t_5084202a investigation disproved but must stay impossible. If a
+// future refactor makes a component prop required (like navLabels in PR #120),
+// the DOM test that renders it fails DETERMINISTICALLY with a contract-guard
+// message — not with an intermittent TypeError on an undefined prop.
 //
 // Tests use ONLY fictitious fixtures (example.test addresses, made-up
 // titles) — never real personal data.
@@ -44,6 +47,7 @@ import { JSDOM } from "jsdom";
 import { after } from "node:test";
 import React from "react";
 import { titleSortKey } from "../../scripts/import/title-sort-key.mjs";
+import { coverageTreeCleanupEnabled, coverageTreeRoot, isCoverageTreeMode } from "./coverage-tree.mjs";
 
 export { React };
 
@@ -135,7 +139,12 @@ function rewriteSpecifiers(code) {
 }
 
 async function buildDomTree() {
-  const tree = await mkdtemp(path.join(root, "tests", ".dom-tmp-"));
+  // Normal runs keep the tree inside the repo (tests/.dom-tmp-*) so react and
+  // the test libraries resolve from the repo node_modules; a coverage run
+  // keeps it under .coverage/trees/osdb-dom-* so the reporter can read it.
+  const tree = isCoverageTreeMode()
+    ? await mkdtemp(path.join(coverageTreeRoot(), "osdb-dom-"))
+    : await mkdtemp(path.join(root, "tests", ".dom-tmp-"));
   const nodeModules = path.join(tree, "node_modules");
   await mkdir(path.join(nodeModules, "next"), { recursive: true });
 
@@ -1153,7 +1162,7 @@ export function installCamerasApiMock(records) {
 after(async () => {
   if (treePromise) {
     const tree = await treePromise;
-    await rm(tree, { recursive: true, force: true });
+    if (coverageTreeCleanupEnabled()) await rm(tree, { recursive: true, force: true });
     treePromise = null;
   }
   if (domPromise) {
