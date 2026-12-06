@@ -20,10 +20,8 @@ import { cleanupRouteTree, loadTreeModule } from "./helpers/api-harness.mjs";
 import { D1SqliteDatabase as D1 } from "./helpers/d1-sqlite.mjs";
 import { applyDrizzleMigrations } from "./helpers/db-runtime-harness.mjs";
 
-let treeEnv;
 let reverseGeocode;
 let fetchCalls = 0;
-let originalFetch;
 
 const nominatimReply = (displayName) =>
   new Response(JSON.stringify({ display_name: displayName }), {
@@ -40,7 +38,7 @@ function stubFetch(impl) {
 
 async function realModule() {
   if (!reverseGeocode) {
-    ({ env: treeEnv } = await loadTreeModule("cloudflare-workers.mjs"));
+    await loadTreeModule("cloudflare-workers.mjs");
     reverseGeocode = await loadTreeModule("db-real/reverse-geocode.mjs");
   }
   return reverseGeocode;
@@ -55,7 +53,6 @@ async function freshDb() {
 beforeEach(async () => {
   await realModule();
   fetchCalls = 0;
-  originalFetch = globalThis.fetch;
 });
 
 after(async () => cleanupRouteTree());

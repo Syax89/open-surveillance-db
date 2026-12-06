@@ -227,7 +227,7 @@ test("login: passkey sign-in runs begin -> getCredential -> complete and redirec
   assert.equal(body.response.response.userHandle, client.bytesToBase64Url(new Uint8Array([7, 8])));
   assert.equal(body.response.response.authenticatorData, client.bytesToBase64Url(new Uint8Array([3, 4])));
 
-  const nav = await getNavState();
+  await getNavState();
   await waitFor(() => assert.deepEqual(window.__locationAssigns, ["/account"]));
 });
 
@@ -285,7 +285,7 @@ test("login: ?merge= shows the merge form and POSTs token + email + password", a
     password: "correct-horse-battery",
   });
 
-  const nav = await getNavState();
+  await getNavState();
   await waitFor(() => assert.deepEqual(window.__locationAssigns, ["/account"]));
 });
 
@@ -370,7 +370,7 @@ test("login: ?returnTo= redirects back to the tool after a successful password l
   await user.type(screen.getByLabelText(/^Password/), "correct-horse-battery");
   await user.click(screen.getByRole("button", { name: "Log in" }));
 
-  const nav = await getNavState();
+  await getNavState();
   await waitFor(() => assert.deepEqual(window.__locationAssigns, ["/segnala"]));
 });
 
@@ -388,7 +388,7 @@ test("login: ?returnTo= is ignored for off-site targets (same-site only)", async
   await user.type(screen.getByLabelText(/^Password/), "correct-horse-battery");
   await user.click(screen.getByRole("button", { name: "Log in" }));
 
-  const nav = await getNavState();
+  await getNavState();
   await waitFor(() => assert.deepEqual(window.__locationAssigns, ["/account"]), "off-site returnTo must fall back to /account");
 });
 

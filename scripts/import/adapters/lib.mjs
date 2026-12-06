@@ -115,7 +115,6 @@ export function lcc2248ToWgs84(x, y) {
   const lat2 = (38.3 * Math.PI) / 180;
   const lon0 = (-77 * Math.PI) / 180;
   const X0 = 400000.0;
-  const Y0 = 0.0;
   const FT2M = 1200.0 / 3937.0;
   const X = x * FT2M;
   const Y = y * FT2M;
@@ -157,7 +156,6 @@ export function lcc2926ToWgs84(x, y) {
   const lat2 = (47.5 * Math.PI) / 180;
   const lon0 = (-120.8333333333333 * Math.PI) / 180;
   const X0 = 500000.0001016001;
-  const Y0 = 0.0;
   const FT2M = 1200.0 / 3937.0;
   const X = x * FT2M;
   const Y = y * FT2M;

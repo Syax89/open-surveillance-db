@@ -79,8 +79,7 @@ afterEach(() => {
 function mediaBlocks(source, feature, value) {
   const matcher = new RegExp(`@media\\s*\\(\\s*${feature}\\s*:\\s*${value}\\s*\\)\\s*\\{`, "g");
   const blocks = [];
-  let match;
-  while ((match = matcher.exec(source))) {
+  while (matcher.exec(source)) {
     let depth = 1;
     let cursor = matcher.lastIndex;
     const start = cursor;
@@ -97,8 +96,7 @@ function mediaBlocks(source, feature, value) {
 function ruleBlocks(source, selector) {
   const matcher = new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*\\{`, "g");
   const blocks = [];
-  let match;
-  while ((match = matcher.exec(source))) {
+  while (matcher.exec(source)) {
     let depth = 1;
     let cursor = matcher.lastIndex;
     const start = cursor;

@@ -203,7 +203,6 @@ export function EditPositionMap({ latitude, longitude, onPositionChange, kind, d
           attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
         }).addTo(map);
         mapRef.current = map;
-        const mapInstance = map;
         // Position marker (issue #434): draggable — a drag moves the
         // camera position through the same path as a map click (rounded
         // 5-decimal). bubblingMouseEvents false keeps a drag/click on the

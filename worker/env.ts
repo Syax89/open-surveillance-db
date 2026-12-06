@@ -26,7 +26,7 @@ export interface Env {
   ANALYTICS?: AnalyticsEngineDataset;
   /**
    * Cloudflare Workers Rate Limiting bindings (wrangler.jsonc `ratelimits`,
-   * audit #3 MEDIUM, t_dff3dadf): the production enforcement point for the
+   * audit #3 MEDIUM): the production enforcement point for the
    * five critical public route families (auth, write, read, tiles, geocode). Optional:
    * when a binding is absent the route layer falls back to the in-memory
    * per-isolate limiter (local dev / tests — never the public API). The
@@ -41,7 +41,7 @@ export interface Env {
   /** Cloudflare Email Service binding (send_email in wrangler.jsonc). */
   EMAIL?: SendEmail;
   /**
-   * Transactional mail (AUTH MULTI-METODO Fase A2, ADR 0020): the public
+   * Transactional mail (ADR 0020): the public
    * base URL used to build verification / password-reset action links
    * (e.g. https://opensurveillancedb.org). REQUIRED for the mailer to send:
    * without it sendAuthEmail answers missing_config and no email goes out —
@@ -81,7 +81,7 @@ export interface Env {
    */
   MODERATION_IDENTITY_EMAIL?: string;
   /**
-   * Per-operator moderation credentials (QA#3 F5, t_63e0d13c): a JSON array
+   * Per-operator moderation credentials (QA#3 F5): a JSON array
    * of `{ user, password, email }` objects. When set, Basic auth validates
    * ONLY against this list and each operator's actions are attributed to
    * their own `email` (the shared MODERATION_USER/PASSWORD pair is ignored
@@ -111,7 +111,7 @@ export interface Env {
   AUTH_RATE_LIMIT_MAX?: string;
   AUTH_RATE_LIMIT_WINDOW_SECONDS?: string;
   /**
-   * Edge-cache purge (follow-up F0, t_ae600b90): when set, the moderation
+   * Edge-cache purge (follow-up F0): when set, the moderation
    * write path purges the affected cache tags through the Cloudflare Cache
    * Purge API so a privacy takedown stops being served immediately. Both
    * values are required; absent credentials make the purge a documented

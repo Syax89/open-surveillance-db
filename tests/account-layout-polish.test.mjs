@@ -49,8 +49,7 @@ function topLevelBlocks(source) {
 function ruleBlocks(source, selector) {
   const matcher = new RegExp(`${escapeRegExp(selector)}\\s*\\{`, "g");
   const blocks = [];
-  let match;
-  while ((match = matcher.exec(source))) {
+  while (matcher.exec(source)) {
     let depth = 1;
     let cursor = matcher.lastIndex;
     const start = cursor;
@@ -74,8 +73,7 @@ function ruleBlock(source, selector) {
 function mediaBlocks(source, query) {
   const matcher = new RegExp(`@media\\s*${escapeRegExp(query)}\\s*\\{`, "g");
   const blocks = [];
-  let match;
-  while ((match = matcher.exec(source))) {
+  while (matcher.exec(source)) {
     let depth = 1;
     let cursor = matcher.lastIndex;
     const start = cursor;

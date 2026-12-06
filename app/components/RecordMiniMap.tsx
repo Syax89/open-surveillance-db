@@ -135,6 +135,10 @@ export function RecordMiniMap({
       observer?.disconnect();
       map?.remove();
     };
+  // `status` only colours the marker: it is read once when the map mounts,
+  // and deliberately not a dependency so a status change does not rebuild
+  // the whole map.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [latitude, longitude, kind, direction, title]);
 
   return (

@@ -148,7 +148,7 @@ test("valid Bearer key resolves to its owning contributor and touches last_used_
 });
 
 test("attribution: a key always resolves to its OWN contributor, never another", async () => {
-  const { apiKeyAuth, apiKeys } = runtime;
+  const { apiKeyAuth } = runtime;
   const alice = await createContributor("alice@osdb.test");
   const bob = await createContributor("bob@osdb.test");
   const { rawKey, key } = await createKey(alice.id);

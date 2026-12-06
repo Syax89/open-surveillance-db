@@ -15,7 +15,7 @@
 
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { cleanText, fetchWithRetry } from "./lib.mjs";
+import { fetchWithRetry } from "./lib.mjs";
 
 export const slug = "serbia-subotica-videonadzor-2026";
 

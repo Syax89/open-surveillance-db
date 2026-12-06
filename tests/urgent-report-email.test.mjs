@@ -14,7 +14,7 @@
 import assert from "node:assert/strict";
 import { after, beforeEach, test } from "node:test";
 import { apiRequest, cleanupRouteTree, loadRoute, responseBody } from "./helpers/api-harness.mjs";
-import { callArgs, resetMockState, stub } from "./helpers/mock-state.mjs";
+import { resetMockState, stub } from "./helpers/mock-state.mjs";
 
 beforeEach(() => {
   resetMockState();
