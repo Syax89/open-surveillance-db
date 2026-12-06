@@ -21,6 +21,7 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { freshRuntime } from "./helpers/freshness-d1.mjs";
+import { readModerationSource } from "./helpers/moderation-source.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const readSource = (relativePath) => readFile(path.join(root, relativePath), "utf8");
@@ -399,7 +400,7 @@ test("the public camera query enforces the freshness window at read time", async
 });
 
 test("approval and re-verification both write the informational clocks", async () => {
-  const moderation = await readSource("db/moderation.ts");
+  const moderation = await readModerationSource();
   assert.match(
     moderation,
     /last_verified_at\s*=\s*\?,[\s\S]*review_due_at\s*=\s*\?,[\s\S]*review_interval_months\s*=\s*\?/,
@@ -413,7 +414,7 @@ test("approval and re-verification both write the informational clocks", async (
 });
 
 test("the scheduled-expiry sweep is gone from the code (ADR 0021 § 2.2)", async () => {
-  const moderation = await readSource("db/moderation.ts");
+  const moderation = await readModerationSource();
   const retention = await readSource("db/retention.ts");
   assert.doesNotMatch(moderation, /export async function runFreshnessSweep/, "the sweep must no longer be exported");
   assert.doesNotMatch(moderation, /action:\s*"scheduled-expiry"/, "the scheduled-expiry event must be gone");

@@ -17,6 +17,7 @@
 
 import { DatabaseSync } from "node:sqlite";
 import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { readdirSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL, fileURLToPath } from "node:url";
 import ts from "typescript";
@@ -132,7 +133,12 @@ async function buildDbModules() {
   // carries confirmationCount), so the real db layer must resolve it.
   // db/import-sources.ts (FASE C, t_4dbce318) is imported by db/cameras.ts
   // for the record-detail provenance — same tree requirement.
-  for (const file of ["cameras.ts", "corrections.ts", "freshness.ts", "moderation.ts", "confirmations.ts", "community-actions.ts", "community-settings.ts", "import-sources.ts", "count-cache.ts"]) {
+  // db/moderation.ts is a barrel over db/moderation/*.ts: compile them all.
+  const moderationModuleFiles = readdirSync(path.join(dbDir, "moderation"))
+    .filter((name) => name.endsWith(".ts"))
+    .sort()
+    .map((name) => `moderation/${name}`);
+  for (const file of ["cameras.ts", "corrections.ts", "freshness.ts", "moderation.ts", "confirmations.ts", "community-actions.ts", "community-settings.ts", "import-sources.ts", "count-cache.ts", ...moderationModuleFiles]) {
     const compiled = ts.transpileModule(await readFile(path.join(dbDir, file), "utf8"), {
       compilerOptions: {
         module: ts.ModuleKind.ESNext,
@@ -150,6 +156,7 @@ async function buildDbModules() {
       )
       .replace(/from\s*["']cloudflare:workers["']/g, `from "${workersUrl}"`);
 
+    await mkdir(path.dirname(path.join(tree, "db", file)), { recursive: true });
     await writeFile(path.join(tree, "db", file.replace(/\.ts$/, ".mjs")), rewritten);
   }
 

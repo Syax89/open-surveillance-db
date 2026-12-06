@@ -28,6 +28,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import { readModerationSource } from "./helpers/moderation-source.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const readSource = (relativePath) => readFile(path.join(root, relativePath), "utf8");
@@ -105,7 +106,7 @@ test("RETENTION_SCHEDULE.md pins R1/R2/R3/R7 values matching the community-model
 
 test("ADR 0021 § 2.2 is implemented: no timer-driven review clock or freshness sweep in the code", async () => {
   const freshness = await readSource("db/freshness.ts");
-  const moderation = await readSource("db/moderation.ts");
+  const moderation = await readModerationSource();
   const retention = await readSource("db/retention.ts");
 
   // The retirement is implemented, not just documented: the pre-pivot

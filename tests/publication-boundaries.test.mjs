@@ -3,6 +3,7 @@ import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import { readModerationSource } from "./helpers/moderation-source.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const readSource = (relativePath) => readFile(path.join(root, relativePath), "utf8");
@@ -88,7 +89,7 @@ test("the public directory filters are parameterised and whitelisted at the db b
 });
 
 test("verification transitions store an ISO timestamp so the public freshness filter stays meaningful", async () => {
-  const moderation = await readSource("db/moderation.ts");
+  const moderation = await readModerationSource();
   const transitions = moderation.slice(
     moderation.indexOf("function getCameraTransition"),
     moderation.indexOf("export async function moderateCorrection"),
@@ -415,7 +416,7 @@ test("correction requests are write-only at the public API boundary", async () =
 
 test("moderation decisions require a reason code from an explicit allowlist", async () => {
   const route = await readSource("app/api/moderation/route.ts");
-  const moderation = await readSource("db/moderation.ts");
+  const moderation = await readModerationSource();
   const parserStart = route.indexOf("function parseModerationRequest");
   const getStart = route.indexOf("export async function GET", parserStart);
   const parser = route.slice(parserStart, getStart);
@@ -440,7 +441,7 @@ test("moderation decisions require a reason code from an explicit allowlist", as
 });
 
 test("moderation writes an auditable event with transition, actor, and note", async () => {
-  const moderation = await readSource("db/moderation.ts");
+  const moderation = await readModerationSource();
   const migration = await readSource("drizzle/0002_confused_human_torch.sql");
 
   assert.doesNotMatch(
@@ -471,7 +472,7 @@ test("moderation writes an auditable event with transition, actor, and note", as
 });
 
 test("camera lifecycle keeps published and review-only transitions explicit", async () => {
-  const moderation = await readSource("db/moderation.ts");
+  const moderation = await readModerationSource();
 
   assert.match(
     moderation,
@@ -511,7 +512,7 @@ test("camera lifecycle keeps published and review-only transitions explicit", as
 });
 
 test("the moderation queue separates published records from records requiring review", async () => {
-  const moderation = await readSource("db/moderation.ts");
+  const moderation = await readModerationSource();
   const queueStart = moderation.indexOf("export async function listPendingModerationItems");
   const queueEnd = moderation.indexOf("export async function moderateCamera", queueStart);
   const queue = moderation.slice(queueStart, queueEnd);
@@ -919,7 +920,9 @@ test("the public change summary is served only for currently public records", as
 });
 
 test("the public change summary omits contributor identity and internal notes", async () => {
-  const moderation = await readSource("db/moderation.ts");
+  // The public-history boundary lives in its own module, so the assertions
+  // below cannot pick up the audit columns used by the other moderation modules.
+  const moderation = await readSource("db/moderation/history.ts");
   const summaryStart = moderation.indexOf("export async function listPublicCameraRevisions");
   const summary = moderation.slice(summaryStart);
 

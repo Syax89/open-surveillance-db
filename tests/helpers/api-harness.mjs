@@ -14,7 +14,7 @@
 // Every test gets a fresh temp tree so module instances never share state.
 
 import { mkdtemp, mkdir, readFile, readdir, rm, symlink, writeFile } from "node:fs/promises";
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { fileURLToPath } from "node:url";
@@ -99,6 +99,12 @@ const REAL_DB_MODULES = [
   { source: "db/corrections.ts", output: "db-real/corrections.mjs" },
   { source: "db/geocode.ts", output: "db-real/geocode.mjs" },
   { source: "db/moderation.ts", output: "db-real/moderation.mjs" },
+  // db/moderation.ts is a barrel over db/moderation/*.ts: mirror every module
+  // so the ./moderation/* re-exports resolve in the db-real tree.
+  ...readdirSync(path.join(root, "db", "moderation"))
+    .filter((name) => name.endsWith(".ts"))
+    .sort()
+    .map((name) => ({ source: `db/moderation/${name}`, output: `db-real/moderation/${name.replace(/\.ts$/, ".mjs")}` })),
   // db/cameras.ts imports ./confirmations at runtime (the public payload
   // carries confirmationCount), so the real db layer must resolve it.
   { source: "db/confirmations.ts", output: "db-real/confirmations.mjs" },
@@ -253,6 +259,8 @@ async function buildTree() {
         specifier.endsWith(".mjs") ? match : `${prefix}${specifier}.mjs${suffix}`,
       );
 
+    // Modules may live in nested dirs (db-real/moderation/*).
+    await mkdir(path.dirname(path.join(tree, output)), { recursive: true });
     await writeFile(path.join(tree, output), rewritten);
   }
 
