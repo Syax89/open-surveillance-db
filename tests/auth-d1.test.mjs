@@ -146,24 +146,42 @@ test("verifyPasswordDummy derives a real PBKDF2 at the current count and always 
 
 test("authenticateContributor on an unknown email pays the dummy derivation (no timing oracle)", async () => {
   const { auth } = runtime;
+  await auth.createContributor({ email: "timing@example.org", displayName: "Timing", password: "supersecret123" });
+
+  // One wall-clock sample is at the mercy of the CI box (GC pauses, a busy
+  // neighbour test file): the old single-shot version failed once at
+  // 12ms vs 41ms. A load spike only ever makes a sample SLOWER, so we take
+  // several samples of each path and compare their fastest runs, which
+  // approximate the intrinsic cost of each path.
+  const SAMPLES = 7;
+  const time = async (email) => {
+    const t0 = performance.now();
+    const result = await auth.authenticateContributor(email, "WrongPass-12345!");
+    return { elapsed: performance.now() - t0, result };
+  };
+
   // Warm-up: the first PBKDF2 in a fresh isolate can include JIT cost.
   await auth.verifyPasswordDummy("warmup");
-  const unknownStart = Date.now();
-  const unknown = await auth.authenticateContributor("nobody@example.org", "WrongPass-12345!");
-  const unknownElapsed = Date.now() - unknownStart;
-  assert.equal(unknown, null, "unknown email still answers the generic null");
+  await time("timing@example.org");
 
-  // The registered-email path with a wrong password must take comparable time:
-  await auth.createContributor({ email: "timing@example.org", displayName: "Timing", password: "supersecret123" });
-  const realStart = Date.now();
-  const wrong = await auth.authenticateContributor("timing@example.org", "WrongPass-12345!");
-  const realElapsed = Date.now() - realStart;
-  assert.equal(wrong, null, "wrong password still answers the generic null");
+  const unknown = [];
+  const real = [];
+  for (let i = 0; i < SAMPLES; i++) {
+    // Interleave so both paths see the same background load.
+    const u = await time("nobody@example.org");
+    const r = await time("timing@example.org");
+    assert.equal(u.result, null, "unknown email still answers the generic null");
+    assert.equal(r.result, null, "wrong password still answers the generic null");
+    unknown.push(u.elapsed);
+    real.push(r.elapsed);
+  }
+  const unknownFloor = Math.min(...unknown);
+  const realFloor = Math.min(...real);
   // Ratio guard: the unknown path is at least 1/3 of the real verify cost —
   // a pre-fix fast return (~0ms) would fail this by an order of magnitude.
   assert.ok(
-    unknownElapsed >= realElapsed / 3,
-    `unknown-email path must pay ~the same PBKDF2 cost (unknown=${unknownElapsed}ms, real=${realElapsed}ms)`,
+    unknownFloor >= realFloor / 3,
+    `unknown-email path must pay ~the same PBKDF2 cost (unknown min=${unknownFloor.toFixed(1)}ms, real min=${realFloor.toFixed(1)}ms; samples unknown=[${unknown.map((n) => n.toFixed(0))}] real=[${real.map((n) => n.toFixed(0))}])`,
   );
 });
 
