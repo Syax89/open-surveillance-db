@@ -31,6 +31,21 @@ let mergeRecords;
 const noop = () => {};
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+// The map is created asynchronously (lazy `import("leaflet")` inside an
+// effect), so "the first render has drawn" is an event, not a duration. A
+// fixed pause after render passed on an idle box and failed under CPU load
+// (the import had not resolved yet). Wait for the markers to exist instead,
+// with a generous ceiling: a real regression still fails, on the assertions
+// that follow, because they run against whatever WAS drawn — the wait only
+// removes the race, it never relaxes a threshold or skips a check.
+const waitForMarkers = (count) => rtl.waitFor(
+  async () => {
+    const drawn = (await leafletMarkers()).length;
+    assert.ok(count ? drawn >= count : drawn > 0, `the map has not drawn its markers yet (${drawn})`);
+  },
+  { timeout: 10000, interval: 10 },
+);
+
 // 200 records (> MAX_INDIVIDUAL_MARKERS=150) spread over ~0.8° around Rome.
 const DENSE = Array.from({ length: 200 }, (_, i) => ({
   id: 5000 + i,
@@ -76,7 +91,7 @@ function element(props) {
 test("(a) an initialView at zoom 6 aggregates into grid badges on the FIRST render (no moveend)", async () => {
   __setBounds(DENSE_VIEW);
   await renderWithLocale(element({ cameras: DENSE, initialView: { lat: 42, lng: 12.5, zoom: 6 } }));
-  await pause(60);
+  await waitForMarkers();
   const map = (await leafletMaps())[0];
   assert.equal(map.views[0].zoom, 6, "the deep-link zoom is the first setView");
   const markers = await leafletMarkers();
@@ -87,7 +102,7 @@ test("(a) an initialView at zoom 6 aggregates into grid badges on the FIRST rend
 test("(a) an initialView at zoom 17 draws the field-of-view cones on the FIRST render (no moveend)", async () => {
   __setBounds(STREET_VIEW);
   await renderWithLocale(element({ cameras: STREET, initialView: { lat: 41.9028, lng: 12.4964, zoom: 17 } }));
-  await pause(60);
+  await waitForMarkers();
   const paths = await leafletPaths();
   assert.equal(paths.length, 3, "two cones + one dome circle drawn at the initial z17");
 });
@@ -98,7 +113,7 @@ test("(b) a refetch of unchanged records keeps identity and does not touch kept 
   let builds = 0;
   const popupHtmlFor = (camera) => { builds += 1; return `<div class="osm-popup"><h3>${camera.title}</h3></div>`; };
   const view = await renderWithLocale(element({ cameras: first, popupHtmlFor }));
-  await pause(60);
+  await waitForMarkers(3);
   const markers = individualsOf(await leafletMarkers());
   assert.equal(markers.length, 3);
   const calls = { setIcon: 0, setPopupContent: 0, setTooltipContent: 0 };
@@ -125,6 +140,9 @@ test("(b) a refetch of unchanged records keeps identity and does not touch kept 
   assert.notEqual(third[2], second[2]);
   assert.equal(third[2].usefulCount, 5);
   await view.rerender(await wrapWithLocale(element({ cameras: third, popupHtmlFor })));
+  // Wait for the reconcile to reach the changed marker (positive signal), then
+  // assert the EXACT count below: an extra rebuild is still a failure.
+  await rtl.waitFor(() => assert.ok(calls.setIcon >= 1, "the changed marker has not been refreshed yet"), { timeout: 10000, interval: 10 });
   await pause(30);
   assert.equal(calls.setIcon, 1, "only the changed marker's icon is rebuilt");
   assert.equal(calls.setPopupContent, 0, "a CLOSED popup is not rebuilt (lazy content)");
@@ -144,7 +162,7 @@ test("(c) popup HTML is not built until the popup opens", async () => {
     return `<div class="osm-popup"><h3>${camera.title}</h3><div class="osm-popup-community" data-record-id="${camera.id}"></div></div>`;
   };
   await renderWithLocale(element({ cameras: STREET, popupHtmlFor }));
-  await pause(60);
+  await waitForMarkers(3);
   const markers = individualsOf(await leafletMarkers());
   assert.equal(markers.length, 3);
   assert.deepEqual(built, [], "binding the markers builds no popup HTML");
@@ -166,7 +184,7 @@ test("marker tooltips escape the user-supplied title and kind (no HTML injection
     ? { ...camera, title: "<img src=x onerror=alert(1)>", kind: "<b>bold</b>" }
     : camera);
   await renderWithLocale(element({ cameras: hostile }));
-  await pause(60);
+  await waitForMarkers(3);
   const marker = individualsOf(await leafletMarkers()).find((m) => String(m.tooltipHtml ?? "").includes("onerror"));
   assert.ok(marker, "the hostile record has a tooltip");
   assert.ok(!marker.tooltipHtml.includes("<img"), "the title is escaped, not rendered as an element");
