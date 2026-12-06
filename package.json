@@ -35,13 +35,11 @@
   },
   "dependencies": {
     "@simplewebauthn/server": "^14.1.0",
-    "@types/leaflet.markercluster": "^1.5.6",
     "drizzle-orm": "0.45.4",
     "fflate": "^0.8.3",
     "fzstd": "^0.1.1",
     "hyparquet": "^1.33.1",
     "leaflet": "^1.9.4",
-    "leaflet.markercluster": "^1.5.3",
     "next": "^16.4.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
