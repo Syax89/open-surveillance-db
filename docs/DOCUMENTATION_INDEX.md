@@ -43,6 +43,9 @@ record).
 | [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md) | Release preparation checklist | current | EN |
 | [roadmap.md](roadmap.md) | Consolidated development plan, current state, direction, next steps | current | EN |
 | [SITEMAP.md](SITEMAP.md) | Routes and information architecture, per-route specs and contracts | current | EN |
+| [REFACTORING_MAP.md](REFACTORING_MAP.md) | Refactoring analysis of the large map component: measurements and proposed split | draft | EN |
+| [MAP_AUDIT_2026_08_09.md](MAP_AUDIT_2026_08_09.md) | Dated audit record of the map (findings consolidated 2026-08-09) | historical | IT |
+| [DOCUMENTATION_INDEX.md](DOCUMENTATION_INDEX.md) | This index: inventory of the project documentation | current | EN |
 
 ## docs/legal/ — legal deliverables
 
@@ -66,7 +69,7 @@ record).
 | [README.md](decisions/README.md) | ADR log: index, process, conventions | current | EN |
 | [_template.md](decisions/_template.md) | ADR template | current | EN |
 | [0001](decisions/0001-public-data-boundary.md) | Separate reviewed public data from submissions | accepted (prototype) | EN |
-| [0002](decisions/0002-legal-pre-launch-deliverables.md) | Legal pre-launch deliverables | accepted (in force) | EN |
+| [0002](decisions/0002-legal-pre-launch-deliverables.md) | Legal pre-launch deliverables | accepted (deliverables in force) | EN |
 | [0003](decisions/0003-moderation-access-control.md) | Edge-level moderation access control | accepted | EN |
 | [0004](decisions/0004-retention-and-review-cycle.md) | Retention schedule and review cycle | proposed | EN |
 | [0005](decisions/0005-processors-and-data-residency.md) | Processors and data residency | proposed | EN |
@@ -86,6 +89,8 @@ record).
 | [0019](decisions/0019-pre-submit-duplicate-confirmation-gate.md) | Pre-submit duplicate confirmation gate | accepted | EN |
 | [0020](decisions/0020-multi-method-authentication.md) | Multi-method authentication (password, passkeys, OIDC) | accepted | EN |
 | [0021](decisions/0021-community-driven-pivot.md) | Community-driven pivot: immediate publication, community actions | accepted (CEO decision) | EN |
+| [0022](decisions/0022-d1-authoritative-operational-data.md) | D1-authoritative operational data | accepted | EN |
+| [0023](decisions/0023-api-keys-write-auth.md) | Per-user private write API keys with a unified write-auth gate | accepted (CEO decision) | EN |
 
 ## docs/data-sources/ — public sources and import pipeline
 
@@ -125,7 +130,8 @@ Every document attributes ownership and contacts to the **project owner**:
 
 ## Language policy
 
-- All repository documentation is written in **English**.
+- All repository documentation is written in **English**, except the dated
+  audit record `MAP_AUDIT_2026_08_09.md`, kept in Italian as written.
 - The user-facing interface and web copy remain **bilingual EN/IT**
   (`app/lib/i18n/` bundles and `app/lib/legal/`), with structural parity
   enforced at compile time (ADR 0007). Those bundles are product features,
