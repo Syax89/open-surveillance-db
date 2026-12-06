@@ -89,11 +89,12 @@ test("the public directory filters are parameterised and whitelisted at the db b
 });
 
 test("verification transitions store an ISO timestamp so the public freshness filter stays meaningful", async () => {
-  const moderation = await readModerationSource();
-  const transitions = moderation.slice(
-    moderation.indexOf("function getCameraTransition"),
-    moderation.indexOf("export async function moderateCorrection"),
-  );
+  // getCameraTransition is the last declaration of db/moderation/camera-decision.ts:
+  // read that module so the slice is exactly the camera transition table.
+  const cameraDecision = await readSource("db/moderation/camera-decision.ts");
+  const transitionsStart = cameraDecision.indexOf("function getCameraTransition");
+  assert.ok(transitionsStart >= 0, "getCameraTransition must exist");
+  const transitions = cameraDecision.slice(transitionsStart);
 
   assert.match(
     transitions,
@@ -512,10 +513,10 @@ test("camera lifecycle keeps published and review-only transitions explicit", as
 });
 
 test("the moderation queue separates published records from records requiring review", async () => {
-  const moderation = await readModerationSource();
-  const queueStart = moderation.indexOf("export async function listPendingModerationItems");
-  const queueEnd = moderation.indexOf("export async function moderateCamera", queueStart);
-  const queue = moderation.slice(queueStart, queueEnd);
+  // listPendingModerationItems is the last declaration of db/moderation/listing.ts.
+  const listing = await readSource("db/moderation/listing.ts");
+  const queueStart = listing.indexOf("export async function listPendingModerationItems");
+  const queue = listing.slice(queueStart);
 
   assert.ok(queueStart >= 0, "the moderation queue must remain an explicit database boundary");
   assert.match(queue, /\bpublishedCameras\b/, "the queue must expose published cameras separately");

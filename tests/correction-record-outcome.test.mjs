@@ -554,9 +554,14 @@ test("AC-3: approve outcomes move or update the linked camera record", async () 
 
 test("AC-4: every correction decision writes an audit event", async () => {
   const moderation = await readModerationSource();
-  const moderateStart = moderation.indexOf("export async function moderateCorrection");
+  // Scope the audit-event check to moderateCorrection itself (db/moderation/correction-decision.ts,
+  // up to the next declaration): the whole layer also calls createModerationEvent elsewhere.
+  const correctionDecision = await readSource("db/moderation/correction-decision.ts");
+  const moderateStart = correctionDecision.indexOf("export async function moderateCorrection");
   assert.ok(moderateStart >= 0, "moderateCorrection must exist");
-  const moderateFn = moderation.slice(moderateStart, moderation.indexOf("async function createModerationEvent", moderateStart));
+  const moderateEnd = correctionDecision.indexOf("async function buildCorrectionOutcomeStatements", moderateStart);
+  assert.ok(moderateEnd > moderateStart, "moderateCorrection must be followed by buildCorrectionOutcomeStatements");
+  const moderateFn = correctionDecision.slice(moderateStart, moderateEnd);
   assert.match(moderateFn, /createModerationEvent\(/, "moderateCorrection must record a moderation event");
   assert.match(
     moderation,
@@ -566,10 +571,10 @@ test("AC-4: every correction decision writes an audit event", async () => {
 });
 
 test("the moderation queue exposes the correction outcome", async () => {
-  const moderation = await readModerationSource();
-  const listStart = moderation.indexOf("export async function listPendingModerationItems");
-  const listEnd = moderation.indexOf("export async function moderateCamera", listStart);
-  const listFn = moderation.slice(listStart, listEnd);
+  // listPendingModerationItems is the last declaration of db/moderation/listing.ts.
+  const listing = await readSource("db/moderation/listing.ts");
+  const listStart = listing.indexOf("export async function listPendingModerationItems");
+  const listFn = listing.slice(listStart);
   assert.ok(listStart >= 0, "listPendingModerationItems must exist");
   assert.match(
     listFn,
