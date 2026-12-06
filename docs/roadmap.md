@@ -1,6 +1,6 @@
 # Roadmap
 
-Consolidated document (2026-08-08): replaces the old sprint plans
+Consolidated document (2026-08-08, status updated 2026-12-06): replaces the old sprint plans
 (`STATUS.md`, `DEVELOPMENT_PLAN.md`, `EXECUTION_BOARD.md`, `FRONTEND_PLAN.md`,
 `NEXT_SPRINT.md`, `FUTURE_ROADMAP.md`), archived outside the repository.
 For the current state, this document, the README and the linked technical
@@ -9,8 +9,11 @@ documents are authoritative.
 ## Current state
 
 **Live service**: SSR web app (React/Vinext on Cloudflare Workers), D1
-database, worker cache for public reads, automatic deploy to the public
-domain on every merge to `main`. The interface is bilingual (EN/IT).
+database, worker cache for public reads, served on the public domain
+`opensurveillancedb.org`. Deploys are manual only: the `deploy.yml` workflow
+runs on `workflow_dispatch` (dry-run by default); there is no automatic deploy
+on merge to `main`, and the trigger decision is still open (see
+`docs/DEPLOYMENT.md`). The interface is bilingual (EN/IT).
 
 ### Features in production
 
@@ -77,9 +80,10 @@ The project does not trade review quality, privacy or openness for speed.
 
 ## Next steps (priority)
 
-1. **Final domain launch**: cut over from the temporary domain to
-   `opensurveillancedb.org` (deployment variable, no code change — see
-   `docs/DEPLOYMENT.md`), with the remaining operational hardening.
+1. **Cleanup and reorganisation**: remove unused dependencies, fix a flaky
+   test and the lint warnings in tests, make the documentation index consistent,
+   then split the large moderation and map modules without behaviour changes.
+   Remaining operational hardening continues in parallel.
 2. **Multi-country programme**: continue the open-data scan (UK, PT, BE,
    northern Europe), clarify remaining licence cases, and grow the import
    pipeline.

@@ -1,6 +1,9 @@
 # ADR 0011: Named governance owners, pilot hosting, and future domain
 
 - **Status:** accepted (CEO decision, 2026-07-31)
+- **Status note (2026-12-06):** the domain `opensurveillancedb.org` is now active
+  (the site responds and the mail MX is on Cloudflare). The "pending acquisition"
+  wording below describes the state at the decision date and is kept as a record.
 - **Date:** 2026-07-31
 - **Author:** Simone Rondina (project owner), recording the CEO decision
 - **Decision owner:** CEO
