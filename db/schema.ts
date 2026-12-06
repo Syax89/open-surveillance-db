@@ -22,7 +22,7 @@ export const cameras = sqliteTable(
     notes: text("notes").notNull().default(""),
     latitude: real("latitude").notNull(),
     longitude: real("longitude").notNull(),
-    // Field-of-view direction (migration 0035, kanban t_1b08fe12): compass
+    // Field-of-view direction (migration 0035): compass
     // bearing in degrees 0-359 (clockwise from north) for DIRECTIONAL
     // cameras; NULL for non-directional / unknown. The map layer draws a
     // field-of-view triangle from it. A camera whose kind is the canonical
@@ -525,7 +525,7 @@ export const users = sqliteTable(
     role: text("role").notNull().default("contributor"),
     active: integer("active").notNull().default(1),
     mfaEnabled: integer("mfa_enabled").notNull().default(0),
-    // Explicit contributor→users identity link (audit t_5ca60ab2, P2): the
+    // Explicit contributor→users identity link (security audit, P2): the
     // only attribution path from a contributor session to a `users` role
     // identity. Email equality is never used to bridge the two stores — a
     // contributor could register with an email matching any users row and
@@ -633,7 +633,7 @@ export const moderationAppeals = sqliteTable(
   (table) => [
     index("moderation_appeals_status_idx").on(table.status),
     index("moderation_appeals_entity_idx").on(table.entity, table.entityId),
-    // QA F2 (t_894e0cc3): fileAppeal's SELECT-then-INSERT is not atomic —
+    // QA F2: fileAppeal's SELECT-then-INSERT is not atomic —
     // two concurrent POSTs on the same decision both pass the pending check
     // and file two pending appeals. The partial UNIQUE index on
     // (decision_event_id) WHERE status='pending' makes duplicate_pending
@@ -860,14 +860,14 @@ export const cameraEditRequests = sqliteTable(
     proposedNotes: text("proposed_notes"),
     proposedManufacturer: text("proposed_manufacturer"),
     proposedObservedOn: text("proposed_observed_on"),
-    // Proposed field-of-view direction (migration 0035, kanban t_1b08fe12):
+    // Proposed field-of-view direction (migration 0035):
     // integer bearing 0-359 or NULL. Mirrors the editable whitelist of
     // db/camera-edits.ts; NULL proposed = column unchanged (same COALESCE
     // model as the other proposed_* columns). The dome rule is enforced at
     // apply time: a diff whose final kind is 'Fixed dome' stores NULL.
     proposedDirection: integer("proposed_direction"),
     proposedDescription: text("proposed_description"),
-    // Proposed position (migration 0044, kanban t_775c8400): the latitude/
+    // Proposed position (migration 0044): the latitude/
     // longitude the contributor wants the camera moved to (5-decimal
     // precision). NULL proposed = column unchanged (same COALESCE model as
     // the other proposed_* columns); a moderator applies the diff on approve.
@@ -889,8 +889,7 @@ export const cameraEditRequests = sqliteTable(
 );
 
 /**
- * Outbound transactional-email send log (AUTH MULTI-METODO Fase A2, migration
- * 0029). Exists ONLY to enforce the 1-email-per-5-minutes-per-contributor
+ * Outbound transactional-email send log (migration 0029). Exists ONLY to enforce the 1-email-per-5-minutes-per-contributor
  * re-send limit for account verification and password reset (issue #440,
  * ADR 0020 decision 2). Admission is ATOMIC: `reserveAuthEmail` runs one
  * INSERT ... SELECT ... WHERE (count < limit) RETURNING id statement, so
@@ -922,8 +921,7 @@ export const emailSendLog = sqliteTable(
 );
 
 /**
- * Per-IP registration attempts (P3-4, CEO decision t_0941036b; migration
- * 0032). One row per POST /api/auth/register request, keyed by the SHA-256
+ * Per-IP registration attempts (P3-4; migration 0032). One row per POST /api/auth/register request, keyed by the SHA-256
  * of the caller key (cf-connecting-ip) — NEVER the raw IP (privacy by
  * design, same rule as the abuse-alert `callerHash`). The register route records the attempt and counts the
  * rolling window (`WHERE ip_hash = ? AND created_at >= ?`) in ONE D1 batch,

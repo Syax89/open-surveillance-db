@@ -9,7 +9,7 @@
  */
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { cleanText, mapKind } from "./lib.mjs";
+import { cleanText } from "./lib.mjs";
 
 export const slug = "australia-queensland-traffic-cameras-2026";
 
@@ -31,7 +31,7 @@ export async function fetchPayload() {
   return { payload: raw, checksum: createHash("sha256").update(raw).digest("hex") };
 }
 
-export function parsePayload(raw, descriptor = getDescriptor()) {
+export function parsePayload(raw) {
   const staged = [];
   const skipped = { total: 0, reasons: {} };
   const recordSkip = (reason) => {

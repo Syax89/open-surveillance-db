@@ -74,7 +74,7 @@ test("login: valid submit POSTs to /api/auth/login and redirects to /account", a
   const body = JSON.parse(capturedRequest.init.body);
   assert.deepEqual(body, { email: "contributor@example.test", password: "Correct-Horse-Battery1" });
 
-  const nav = await getNavState();
+  await getNavState();
   await waitFor(() => assert.deepEqual(window.__locationAssigns, ["/account"]));
 });
 

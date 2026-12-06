@@ -590,7 +590,7 @@ export function SurveillanceMap({ cameras, selectedId, onSelect, onPick, focusLo
       autoPanPadding: geometry.autoPanPadding,
       autoPanPaddingBottomRight: geometry.autoPanPaddingBottomRight,
     });
-  }, [applyPopupFit, popupGeometry]);
+  }, [applyPopupFit, popupGeometry, onPickRef]);
 
   // Offline state: the tiles cannot load and the records are the last ones
   // the browser received. The map stays visible (the markers are already on
@@ -637,7 +637,7 @@ export function SurveillanceMap({ cameras, selectedId, onSelect, onPick, focusLo
         ? current
         : next
     ));
-  }, []);
+  }, [onBoundsChangeRef, onViewChangeRef]);
 
   // Shared focus framing (R1/B01, R2/B10): apply the CURRENT focus command —
   // an administrative AREA via fitBounds (capped readable) or a point via
@@ -923,7 +923,7 @@ export function SurveillanceMap({ cameras, selectedId, onSelect, onPick, focusLo
       // the new map would render with an empty marker pane again.
       setMapReady(false);
     };
-  }, [emitBounds, handleMapClick, applyPopupFit]);
+  }, [emitBounds, handleMapClick, applyPopupFit, camerasRef, initialViewRef]);
 
   // Marker population depends on the camera list, the click handler, the
   // viewport culling rectangle and the CURRENT ZOOM (the grid-vs-individual
@@ -1355,7 +1355,7 @@ export function SurveillanceMap({ cameras, selectedId, onSelect, onPick, focusLo
     } finally {
       rebuildingRef.current = false;
     }
-  }, [cameras, onSelect, mapReady, viewportBounds, viewport, viewportCenterLng, t, selectedId]);
+  }, [cameras, onSelect, mapReady, viewportBounds, viewport, viewportCenterLng, t, selectedId, focusLocationRef, popupHtmlForRef, selectedIdRef]);
 
   // Field-of-view layer (t_f8b775ec): draw the camera's field of view with
   // native Leaflet only — a ~60°/35 m wedge (L.polygon, points computed by

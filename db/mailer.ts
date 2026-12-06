@@ -1,6 +1,5 @@
 /**
- * Outbound transactional mailer (AUTH MULTI-METODO Fase A2, t_4c398006 —
- * ADR 0020 decision 2).
+ * Outbound transactional mailer (ADR 0020 decision 2).
  *
  * Sends account verification and password-reset emails through the
  * Cloudflare Email Service `send_email` binding (`EMAIL` in

@@ -47,7 +47,6 @@ export function parsePayload({ text } = {}) {
     const id = /<Placemark[^>]*\bid="([^"]+)"/.exec(pm)?.[1];
     const name = /<name>([^<]+)<\/name>/.exec(pm)?.[1];
     const coords = /<coordinates>([^<]+)<\/coordinates>/.exec(pm)?.[1];
-    const descMatch = /<description><!\[CDATA\[([\s\S]*?)\]\]><\/description>/.exec(pm) ?? /<description>([^<]*)<\/description>/.exec(pm);
 
     const [lonRaw, latRaw] = (coords ?? "").split(",");
     const lon = Number.parseFloat(lonRaw);

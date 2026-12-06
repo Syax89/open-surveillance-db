@@ -109,7 +109,7 @@ export function parsePayload({ parts } = {}) {
     skipped.reasons[reason] = (skipped.reasons[reason] ?? 0) + 1;
   };
 
-  for (const { dataset, text } of parts ?? []) {
+  for (const { text } of parts ?? []) {
     for (const row of parseCsv(text)) {
       let lat, lon;
       // column sets: 300229 → longitud;latitud (WGS84) — 300654 → utm_x;utm_y

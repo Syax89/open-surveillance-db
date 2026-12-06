@@ -29,7 +29,7 @@ export async function fetchPayload() {
   return { payload: text, checksum: createHash("sha256").update(text).digest("hex") };
 }
 
-export function parsePayload(raw, descriptor = getDescriptor()) {
+export function parsePayload(raw) {
   const staged = [];
   const skipped = { total: 0, reasons: {} };
   const recordSkip = (reason) => {

@@ -140,7 +140,7 @@ test("a continental viewport fetches ONCE after the long zoom-out debounce (no f
   installBboxMock(calls, { decimated: true });
   // -120,60,120,-60... west,south,east,north: 240° × 120° = 28800 sq deg.
   const WORLD = { south: -60, north: 60, west: -120, east: 120 };
-  const view = await renderProbe({ bounds: WORLD, filters: {} });
+  await renderProbe({ bounds: WORLD, filters: {} });
   // Continental viewports use the LONG debounce (800 ms): a zoom-out gesture
   // sweeping many oversized bboxes settles into ONE request, not one per step.
   await pause(300);

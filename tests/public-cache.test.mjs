@@ -166,6 +166,7 @@ test("fail-open: a cache write error still returns the built response", async ()
   });
 
   assert.equal(response.status, 200);
+  assert.equal(builds, 1, "the builder runs despite the cache write error");
   const body = await response.json();
   assert.deepEqual(body, { records: [] }, "the response is returned even when the store fails");
 });

@@ -100,7 +100,6 @@ async function main() {
   // writes are idempotent (UPDATE by id / INSERT OR IGNORE), so a
   // re-run continues where the last checkpoint stopped.
   const FLUSH_EVERY = 100;
-  let lastFlush = 0;
 
   async function flush() {
     if (updates.length === 0) return;
@@ -131,7 +130,6 @@ async function main() {
       rmSync(cacheFile);
     }
     newCacheRows.clear();
-    lastFlush = 0;
   }
 
   for (let i = 0; i < candidates.length; i += 1) {

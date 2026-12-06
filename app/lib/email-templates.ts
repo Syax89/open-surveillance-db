@@ -1,6 +1,5 @@
 /**
- * Transactional email templates for the auth flows (AUTH MULTI-METODO
- * Fase A2, t_4c398006 — ADR 0020 decision 2).
+ * Transactional email templates for the auth flows (ADR 0020 decision 2).
  *
  * Three templates, each rendered in BOTH HTML and plain text:
  *   - verification   (email address verification after register)
