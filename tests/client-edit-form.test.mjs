@@ -340,14 +340,27 @@ test("edit page: a map position move refreshes the address via reverse geocode (
     return jsonResponse({ error: "unexpected route" }, { status: 404 });
   });
 
+  // Every wait below is for a FACT (form rendered, map click handler bound,
+  // geocoder asked, address field updated), not for a duration. The default
+  // waitFor ceiling is 1 s, which a CPU-starved runner exceeds: the test failed
+  // intermittently with the geocoder already called and only the final
+  // field update outstanding. The ceiling is generous; the assertions are the
+  // same, so a real regression still fails (at the ceiling, with the message).
+  const settle = { timeout: 10000, interval: 20 };
   await renderEditPage("41");
-  await waitFor(() => assert.ok(screen.queryByDisplayValue("Fixture Camera Report")));
+  await waitFor(() => assert.ok(screen.queryByDisplayValue("Fixture Camera Report")), settle);
 
   // Position move on the map (click path) → reverse geocode → address field
-  // updates (the contributor has not typed their own address).
-  const map = (await leafletMaps()).at(-1);
+  // updates (the contributor has not typed their own address). The map is
+  // created lazily: fire the click only once its click handler is bound,
+  // otherwise the event is lost and the test would wait for nothing.
+  const map = await waitFor(async () => {
+    const candidate = (await leafletMaps()).at(-1);
+    assert.ok(candidate?.handlers?.click?.length, "the position map has not bound its click handler yet");
+    return candidate;
+  }, settle);
   map.fire("click", { latlng: { lat: 44.837812345, lng: 11.618312345 } });
 
-  await waitFor(() => assert.equal(reverseCalls.length, 1, "the reverse geocode fires after a position move"));
-  await waitFor(() => assert.ok(screen.queryByDisplayValue("Refreshed street from the geocoder"), "the address field is refreshed from the geocoder"));
+  await waitFor(() => assert.equal(reverseCalls.length, 1, "the reverse geocode fires after a position move"), settle);
+  await waitFor(() => assert.ok(screen.queryByDisplayValue("Refreshed street from the geocoder"), "the address field is refreshed from the geocoder"), settle);
 });
