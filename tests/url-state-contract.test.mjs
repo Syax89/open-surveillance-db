@@ -513,7 +513,9 @@ test("every select filter edit is a replace({ scroll: false }), never a push", a
 test("clearing the search commits immediately (no debounce dead air) and reset clears every dimension", async () => {
   const { screen } = rtl;
   const user = rtl.userEvent.setup();
-  installApiMock();
+  const apiCalls = installApiMock();
+  // A generous ceiling for loaded CI runners: every wait below is on a fact.
+  const settle = { timeout: 10000, interval: 20 };
   await renderWithLocale(React.createElement(DirectoryTool));
 
   const historyReplaceCalls = [];
@@ -524,9 +526,20 @@ test("clearing the search commits immediately (no debounce dead air) and reset c
   };
   try {
     await user.type(screen.getByLabelText("Search the public directory"), "camera");
-    await rtl.waitFor(() => assert.ok(historyReplaceCalls.length >= 1), { timeout: 5000 });
+    // The hook writes the URL BEFORE React re-renders, so the write alone is
+    // not enough: a clear fired in that gap is compared against the previous
+    // committed q ("") and dropped. The LIST request carrying the typed q (it
+    // has a sort; the search-box suggestions do not) comes from an effect of
+    // the committed filters, i.e. the re-render has happened.
+    await rtl.waitFor(() => {
+      assert.ok(historyReplaceCalls.length >= 1);
+      assert.ok(apiCalls.some((url) => url.searchParams.get("q") === "camera" && url.searchParams.has("sort")), "the committed q reached the list");
+    }, settle);
 
     await user.clear(screen.getByLabelText("Search the public directory"));
+    // Checked without polling: the clear writes inside the input handler, while
+    // a debounced write (the regression) would not be there yet.
+    assert.ok(historyReplaceCalls.length >= 2, "clearing writes the URL immediately (no debounce wait)");
     // Clearing commits immediately (no debounce wait), through the same
     // pure-history path — the committed URL must drop q. The commit lands
     // on a React effect tick, so poll with waitFor like the type above
@@ -534,7 +547,7 @@ test("clearing the search commits immediately (no debounce dead air) and reset c
     await rtl.waitFor(() => {
       assert.ok(historyReplaceCalls.length >= 2, "clearing writes the URL immediately (no debounce wait)");
       assert.equal(new URLSearchParams(historyReplaceCalls.at(-1).split("?")[1] ?? "").get("q"), null, "cleared q is dropped from the URL");
-    }, { timeout: 5000 });
+    }, settle);
 
     await user.click(screen.getByRole("button", { name: /Reset filters/ }));
     // Reset is an EXPLICIT action → router.replace (the R2 churn guard may
