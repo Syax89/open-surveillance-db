@@ -49,7 +49,7 @@
  * §3.3 leaves current-page ordering client-side.
  */
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { Camera } from "./records";
 import { textMatches } from "./search";
@@ -378,14 +378,18 @@ export function useCameraFilters(): UseCameraFiltersResult {
 
   // Latest-value refs so the debounce timer and the write callback never act
   // on a stale URL/filter snapshot (the user may change a select while the
-  // q timer is pending — the commit must not clobber it). Kept in effects:
-  // ref writes during render are forbidden, and the debounce/write callbacks
-  // only ever run AFTER a render (user events / timers), so the effect has
-  // always refreshed the refs by the time they are read.
+  // q timer is pending — the commit must not clobber it).
+  //
+  // filtersRef holds the LAST WRITTEN filters: applyFilters sets it together
+  // with the URL, because an event can arrive before React re-renders and the
+  // handler still closes over the previous `committed`. The effect covers the
+  // other source of change (external URL sync): it runs only when `committed`
+  // changes, so an unrelated render never puts an older value back, and in the
+  // layout phase, so the ref never lags what is on screen.
   const filtersRef = useRef<CameraFilters>({ q: "", type: "all", freshness: "all", sort: "alphabetical", state: "all", origin: "all", focus: null, page: 1 });
-  useEffect(() => {
+  useLayoutEffect(() => {
     filtersRef.current = committed;
-  });
+  }, [committed]);
   const searchParamsRef = useRef<string>("");
   useEffect(() => {
     searchParamsRef.current = searchParams.toString();
@@ -485,6 +489,7 @@ export function useCameraFilters(): UseCameraFiltersResult {
   const applyFilters = useCallback((next: CameraFilters, via: "router" | "history" = "router") => {
     const href = hrefFor(next);
     const currentHref = hrefFor(filtersRef.current);
+    filtersRef.current = next;
     if (href === currentHref) {
       // No-op guard (R2 URL churn — the guard the CEO asked to verify): the
       // write would produce the URL we are already on; the mirror is still
@@ -519,21 +524,16 @@ export function useCameraFilters(): UseCameraFiltersResult {
     }
     const trimmed = value.trim();
     // No-op when the committed value is unchanged (backspace to the same
-    // text must not churn the URL). Compare against the RENDER-SCOPE
-    // `committed`, never filtersRef.current: the ref is refreshed in a
-    // passive effect that can lag the committed mirror by one flush cycle
-    // (V8-coverage load in CI), so an immediate clear after the debounced
-    // commit used to be misread as "unchanged" and swallowed — the empty
-    // note stayed on screen and the clear never reached applyFilters. The
-    // event handler always closes over the LATEST render's committed, so
-    // this comparison is both fresher and deterministic.
-    if (trimmed === committed.q.trim()) return;
+    // text must not churn the URL). Compare against the last written filters,
+    // not the render-scope `committed`: between the debounced write and the
+    // re-render the latter still holds the previous q, so a clear in that gap
+    // was read as "unchanged" and dropped.
+    const latest = filtersRef.current;
+    if (trimmed === latest.q.trim()) return;
     // Clearing the search commits immediately (no dead air on reset-like UX)
-    // — same pure-history path as the debounced commit. Spread from the
-    // render-scope committed: filtersRef.current may still lag it, and a
-    // stale spread would resurrect the cleared q in the URL write.
+    // — same pure-history path as the debounced commit.
     if (trimmed === "") {
-      applyFilters({ ...committed, q: "", page: 1 }, "history");
+      applyFilters({ ...latest, q: "", page: 1 }, "history");
       return;
     }
     debounceRef.current = setTimeout(() => {
