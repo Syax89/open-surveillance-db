@@ -526,11 +526,9 @@ test("clearing the search commits immediately (no debounce dead air) and reset c
   };
   try {
     await user.type(screen.getByLabelText("Search the public directory"), "camera");
-    // The hook writes the URL BEFORE React re-renders, so the write alone is
-    // not enough: a clear fired in that gap is compared against the previous
-    // committed q ("") and dropped. The LIST request carrying the typed q (it
-    // has a sort; the search-box suggestions do not) comes from an effect of
-    // the committed filters, i.e. the re-render has happened.
+    // The ordinary clear, after the list has caught up: the LIST request
+    // carrying the typed q (it has a sort; the search-box suggestions do not)
+    // proves the re-render happened. A clear before it has its own test below.
     await rtl.waitFor(() => {
       assert.ok(historyReplaceCalls.length >= 1);
       assert.ok(apiCalls.some((url) => url.searchParams.get("q") === "camera" && url.searchParams.has("sort")), "the committed q reached the list");
@@ -556,6 +554,44 @@ test("clearing the search commits immediately (no debounce dead air) and reset c
     const nav = await getNavState();
     const lastWrite = historyReplaceCalls.at(-1) ?? nav.replaced.at(-1);
     assert.ok(!String(lastWrite).includes("?"), "reset removes every filter dimension (bare pathname)");
+  } finally {
+    window.history.replaceState = originalReplaceState;
+  }
+});
+
+test("a clear landing between the debounced URL write and the re-render is still applied", { timeout: 30000 }, async () => {
+  const { screen, fireEvent } = rtl;
+  const apiCalls = installApiMock();
+  await renderWithLocale(React.createElement(DirectoryTool));
+  const input = screen.getByLabelText("Search the public directory");
+  const listAskedFor = (q) => apiCalls.some((url) => url.searchParams.get("q") === q && url.searchParams.has("sort"));
+
+  const historyReplaceCalls = [];
+  const originalReplaceState = window.history.replaceState.bind(window.history);
+  let firstWrite;
+  const written = new Promise((resolve) => { firstWrite = resolve; });
+  window.history.replaceState = (data, unused, url) => {
+    historyReplaceCalls.push(String(url));
+    originalReplaceState(data, unused, url);
+    firstWrite();
+  };
+  try {
+    // One change event → one debounce timer → one write, however slow the runner.
+    fireEvent.change(input, { target: { value: "camera" } });
+    // The promise resumes this test in a microtask of the timer that wrote the
+    // URL: React has only scheduled its re-render, it has not run it yet.
+    await written;
+    assert.match(historyReplaceCalls[0], /q=camera/);
+    assert.equal(listAskedFor("camera"), false, "precondition: the clear below lands before the re-render");
+
+    fireEvent.change(input, { target: { value: "" } });
+
+    assert.equal(historyReplaceCalls.length, 2, "the clear is written at once");
+    assert.equal(new URLSearchParams(historyReplaceCalls[1].split("?")[1] ?? "").get("q"), null, "cleared q is dropped from the URL");
+    assert.equal(input.value, "", "the typed text does not come back");
+    const nav = await getNavState();
+    assert.equal(nav.pushed.length, 0, "no history entry is added");
+    assert.equal(nav.replaced.length, 0, "the clear stays on the pure history path");
   } finally {
     window.history.replaceState = originalReplaceState;
   }
