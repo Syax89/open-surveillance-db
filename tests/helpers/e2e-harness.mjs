@@ -113,6 +113,13 @@ const REAL_DB_MODULES = [
     .filter((name) => name.endsWith(".ts"))
     .sort()
     .map((name) => ({ source: `db/auth/${name}`, output: `db/auth/${name.replace(/\.ts$/, ".mjs")}` })),
+  // db/moderation.ts is a barrel over db/moderation/*.ts (types, queue, events,
+  // the three decision modules, ...); mirror every one so the barrel's
+  // ./moderation/* re-exports resolve in the tree.
+  ...readdirSync(path.join(root, "db", "moderation"))
+    .filter((name) => name.endsWith(".ts"))
+    .sort()
+    .map((name) => ({ source: `db/moderation/${name}`, output: `db/moderation/${name.replace(/\.ts$/, ".mjs")}` })),
   // db/passkeys.ts (Fase C) is imported by the recovery route (single-use
   // code redemption); compile it so the real SQL runs in the tree.
   { source: "db/passkeys.ts", output: "db/passkeys.mjs" },

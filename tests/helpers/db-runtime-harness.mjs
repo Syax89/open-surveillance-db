@@ -75,6 +75,13 @@ const DB_MODULES = [
     .filter((name) => name.endsWith(".ts"))
     .sort()
     .map((name) => ({ source: `db/auth/${name}`, output: `db/auth/${name.replace(/\.ts$/, ".mjs")}` })),
+  // db/moderation.ts is a barrel over db/moderation/*.ts (types, queue, events,
+  // the three decision modules, ...); mirror every one so the barrel's
+  // ./moderation/* re-exports resolve in the tree.
+  ...readdirSync(path.join(root, "db", "moderation"))
+    .filter((name) => name.endsWith(".ts"))
+    .sort()
+    .map((name) => ({ source: `db/moderation/${name}`, output: `db/moderation/${name.replace(/\.ts$/, ".mjs")}` })),
   // db/mailer.ts (transactional mailer, AUTH MULTI-METODO Fase A2) imports
   // getD1 from ./cameras and the pure templates from app/lib/email-templates;
   // the 1-per-5-minutes atomic re-send rate limit (issue #440) runs real

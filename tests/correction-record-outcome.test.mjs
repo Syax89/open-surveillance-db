@@ -28,6 +28,7 @@ import { after, beforeEach, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { apiRequest as publicRequest, cleanupRouteTree, loadRoute, responseBody } from "./helpers/api-harness.mjs";
 import { callArgs, resetMockState, stub } from "./helpers/mock-state.mjs";
+import { readModerationSource } from "./helpers/moderation-source.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const readSource = (relativePath) => readFile(path.join(root, relativePath), "utf8");
@@ -497,7 +498,7 @@ test("db schema carries the outcome column (Drizzle migration 0001)", async () =
 });
 
 test("db layer declares the correction outcome allowlist", async () => {
-  const moderation = await readSource("db/moderation.ts");
+  const moderation = await readModerationSource();
   for (const value of ["kept", "corrected", "marked-stale", "removed", "escalated"]) {
     assert.match(moderation, new RegExp(`["'\`]${value}["'\`]`), `outcome allowlist must include ${value}`);
   }
@@ -533,7 +534,7 @@ test("db schema enforces the correction camera FK (migration 0015 + schema.ts)",
 });
 
 test("AC-3: approve outcomes move or update the linked camera record", async () => {
-  const moderation = await readSource("db/moderation.ts");
+  const moderation = await readModerationSource();
   assert.match(
     moderation,
     /outcome[\s\S]{0,240}marked-stale[\s\S]{0,240}needs_review/i,
@@ -552,10 +553,15 @@ test("AC-3: approve outcomes move or update the linked camera record", async () 
 });
 
 test("AC-4: every correction decision writes an audit event", async () => {
-  const moderation = await readSource("db/moderation.ts");
-  const moderateStart = moderation.indexOf("export async function moderateCorrection");
+  const moderation = await readModerationSource();
+  // Scope the audit-event check to moderateCorrection itself (db/moderation/correction-decision.ts,
+  // up to the next declaration): the whole layer also calls createModerationEvent elsewhere.
+  const correctionDecision = await readSource("db/moderation/correction-decision.ts");
+  const moderateStart = correctionDecision.indexOf("export async function moderateCorrection");
   assert.ok(moderateStart >= 0, "moderateCorrection must exist");
-  const moderateFn = moderation.slice(moderateStart, moderation.indexOf("async function createModerationEvent", moderateStart));
+  const moderateEnd = correctionDecision.indexOf("async function buildCorrectionOutcomeStatements", moderateStart);
+  assert.ok(moderateEnd > moderateStart, "moderateCorrection must be followed by buildCorrectionOutcomeStatements");
+  const moderateFn = correctionDecision.slice(moderateStart, moderateEnd);
   assert.match(moderateFn, /createModerationEvent\(/, "moderateCorrection must record a moderation event");
   assert.match(
     moderation,
@@ -565,10 +571,10 @@ test("AC-4: every correction decision writes an audit event", async () => {
 });
 
 test("the moderation queue exposes the correction outcome", async () => {
-  const moderation = await readSource("db/moderation.ts");
-  const listStart = moderation.indexOf("export async function listPendingModerationItems");
-  const listEnd = moderation.indexOf("export async function moderateCamera", listStart);
-  const listFn = moderation.slice(listStart, listEnd);
+  // listPendingModerationItems is the last declaration of db/moderation/listing.ts.
+  const listing = await readSource("db/moderation/listing.ts");
+  const listStart = listing.indexOf("export async function listPendingModerationItems");
+  const listFn = listing.slice(listStart);
   assert.ok(listStart >= 0, "listPendingModerationItems must exist");
   assert.match(
     listFn,
