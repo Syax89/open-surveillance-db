@@ -54,7 +54,8 @@ jobs:
       # SIGKILL on the largest processes (api-keys epic T18, run 31380300635).
       # Build + full suite con coverage, poi soglia minima sulle righe (solo
       # codice di produzione, esclusi test/helper/mock/fixture): sotto
-      # COVERAGE_LINES (default 75) il job fallisce. Baseline in docs/QA_COVERAGE.md.
+      # COVERAGE_LINES (default 75) il job fallisce. Il rapporto docs/QA_COVERAGE.md
+      # è generato da `npm run coverage:docs` e non è salvato nel repo.
       #
       # NOTA OPERATIVA (t_c97844c2, run 30964829750 su main d31f53cc):
       # 1) Il riepilogo inline "all files ~48.18%" stampato da node --test NON è
