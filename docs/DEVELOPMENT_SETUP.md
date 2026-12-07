@@ -84,8 +84,8 @@ instead (see `docs/DEPLOYMENT.md`).
 
 The schema comes exclusively from the versioned Drizzle migrations in
 `drizzle/`. There is **no runtime bootstrap**: the database modules
-(`db/cameras.ts`, `db/moderation.ts`, `db/corrections.ts`) are pure binding
-passthroughs and never create tables, alter columns, or insert rows at
+(`db/cameras.ts`, `db/moderation.ts` and its `db/moderation/*.ts` modules,
+`db/corrections.ts`) are pure binding passthroughs and never create tables, alter columns, or insert rows at
 startup.
 
 ### 3.1 Drizzle migrations (explicit, versioned)
