@@ -341,7 +341,31 @@ journal/snapshot, which exposed local databases to migration drift.
 | Moderation/appeals API returns `401 Authentication required` after a successful Basic login | The gate passed but no server-side identity was injected | Set `MODERATION_IDENTITY_EMAIL` (e.g. `admin@osdb.test` for local development) — the worker only injects identity from that setting (ADR 0014) |
 | Port 3000 already in use | Another instance is running | Stop it, or start with a different port (`npm run dev -- --port 3001`) |
 
-## 8. Adding a language (i18n)
+## 8. Tests and coverage
+
+| Command | What it does |
+| --- | --- |
+| `npm test` | Builds the app, then runs every `tests/*.test.mjs` file with `node --test`. |
+| `npm run coverage` | Builds, then runs the same suite with V8 coverage, one test file at a time (`--test-concurrency=1`), and writes the output to `.coverage/coverage.txt`. The jsdom suites need the serial run to avoid running out of memory. |
+| `npm run coverage:docs` | Builds the c8 JSON report from `.coverage/`, then runs `scripts/coverage-docs.mjs --check`. |
+
+Coverage is measured on production code only: `app/`, `db/`, `worker/` and the
+client components, which the jsdom harness (`tests/helpers/dom-harness.mjs`)
+renders in the test suite, including the map. Tests, helpers, mocks and
+fixtures are excluded.
+
+The test harnesses transpile the same source into several temporary trees, one
+per test process, so each process covers only part of the code. The
+`coverage-docs.mjs` script merges those partial results per source file (union
+of lines, branches, functions and statements) before computing percentages.
+The "all files" line printed by `node --test` is **not** the gate metric: it
+sums the partial instances and understates coverage.
+
+The CI gate fails when line coverage is below `COVERAGE_LINES` (default 75%).
+The generated report, `docs/QA_COVERAGE.md`, is written by the script and is
+not tracked in the repository; `.coverage/` is in `.gitignore`.
+
+## 9. Adding a language (i18n)
 
 The supported languages are defined by ONE central registry:
 `SUPPORTED_LOCALES` in `app/lib/i18n/types.ts`. Everything else is
@@ -384,7 +408,7 @@ Note: the "no untranslated English phrase in the Italian bundle" check
 (`tests/navigation-pages.test.mjs`) is specific to en/it; for the other
 languages parity is guaranteed by `Translation<typeof en>` at `tsc`.
 
-## 9. Related documentation
+## 10. Related documentation
 
 - [Local playbook](LOCAL_PLAYBOOK.md) — fictional submit → moderate →
   public-result acceptance checks, and the cautious reset policy.
