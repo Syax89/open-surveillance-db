@@ -6,9 +6,10 @@
 // i.e. c8 report --reporter=json over the NODE_V8_COVERAGE raw dumps from a
 // `node --test --experimental-test-coverage` run with OSDB_COVERAGE_TREE=1.
 //
-// Why a custom merge: the four test harnesses transpile the same production
-// source (app/api/*, app/lib/*, db/*, worker/index.ts) into one temp tree per
-// test-file process, and each process covers only the slice it exercises.
+// Why a custom merge: the five test harnesses transpile the same production
+// source (app/api/*, app/lib/*, app/components/*, db/*, worker/index.ts) into
+// one temp tree per test-file process, and each process covers only the slice
+// it exercises.
 // Node's built-in "all files" row sums those partial instances, which
 // inflates the denominator and understates true coverage. This script merges
 // the instances of the same source at LINE/BRANCH/FUNCTION/STATEMENT level
@@ -34,16 +35,27 @@ const THRESHOLD = Number(process.env.COVERAGE_LINES ?? 75);
 // Source mapping: .coverage/trees/osdb-<harness>-<rand>/<rel>.mjs -> src path
 // ---------------------------------------------------------------------------
 
-const TREE_RE = /[\\/]\.coverage[\\/]trees[\\/]osdb-(routes|e2e|db-runtime|freshness)-[^\\/]+[\\/]/;
+const TREE_RE = /[\\/]\.coverage[\\/]trees[\\/]osdb-(routes|e2e|db-runtime|freshness|dom)-[^\\/]+[\\/]/;
 
 // Harness tree layouts:
 //   routes      -> db/*.mjs are MOCKS (excluded), db-real/*.mjs real, app/** real
 //   e2e         -> db/*.mjs real except geocode.mjs (mock), app/** real, worker.mjs + worker/*.mjs real
 //   db-runtime  -> db/** + app/lib/** real
 //   freshness   -> db/** + app/lib/** real
+//   dom         -> app/components/** + app/lib/** + client page bodies ("use client"), real
 // cloudflare-workers.mjs is a mock in every tree; vinext-*-stub.mjs are stubs.
 
 const MOCK_LEAVES = new Set(["cloudflare-workers.mjs", "vinext-image-stub.mjs", "vinext-router-stub.mjs"]);
+
+// A transpiled .mjs maps back to the first existing TypeScript source with the
+// same stem (.tsx for components/pages, .ts for modules).
+function appSource(rel) {
+  const base = rel.replace(/\.mjs$/, "");
+  for (const ext of [".tsx", ".ts"]) {
+    if (existsSync(path.join(root, base + ext))) return base + ext;
+  }
+  return `${base}.ts`;
+}
 
 function mapToSource(url) {
   const match = TREE_RE.exec(url);
@@ -59,7 +71,7 @@ function mapToSource(url) {
   if (rel.startsWith("worker/")) return rel.replace(/\.mjs$/, ".ts"); // worker/index.ts sibling modules
   if (rel.startsWith("db-real/")) return `db/${rel.slice("db-real/".length).replace(/\.mjs$/, ".ts")}`;
   if (rel.startsWith("db/")) return `db/${rel.slice("db/".length).replace(/\.mjs$/, ".ts")}`;
-  if (rel.startsWith("app/")) return rel.replace(/\.mjs$/, ".ts");
+  if (rel.startsWith("app/")) return appSource(rel);
   return null;
 }
 
@@ -250,9 +262,12 @@ ${table}
 
 ## Metodologia
 
-- I test transpilano le route \`app/api/**\`, i moduli \`app/lib/*\`, \`db/*\` e \`worker/index.ts\`
+- I test transpilano le route \`app/api/**\`, i moduli \`app/lib/*\`, i componenti
+  client \`app/components/**\` (mappa compresa), \`db/*\` e \`worker/index.ts\`
   in alberi temporanei (harness in \`tests/helpers/\`); con \`OSDB_COVERAGE_TREE=1\` gli alberi
   restano su disco in \`.coverage/trees/\` (gitignored) così il reporter Node può attribuire le righe.
+  Il DOM harness (\`tests/helpers/dom-harness.mjs\`) monta i componenti "use client" in jsdom:
+  le sue istanze sono unite a quelle delle route quando lo stesso sorgente compare in più alberi.
 - Esclusi dal computo: \`tests/**\`, helper e mock di test (\`cloudflare-workers.mjs\`, \`db/geocode.mjs\`,
   mocks \`db/*\` dell'albero routes, stub vinext), \`node_modules\`, bundle \`dist/\` (build di Next).
 - I file transpilati sono rimappati alla sorgente TypeScript (\`db-real/cameras.mjs\` → \`db/cameras.ts\`,
@@ -260,8 +275,8 @@ ${table}
   linea/branch/funzione/statement** (union degli hit): il numero riflette la copertura reale del
   sorgente, non la somma di istanze parziali.
 - Il bundle \`dist/server/index.js\` è escluso: i test pagina lo caricano come modulo ma è output
-  di build, non sorgente. I componenti client (\`app/components\` "use client") non sono quindi
-  misurati da questa metrica — copertura a cura dei test di interazione (PR #94).
+  di build, non sorgente. I componenti client (\`app/components\` "use client") sono misurati
+  tramite il DOM harness che li transpila dai sorgenti reali (prima erano esclusi).
 - Dati grezzi V8: \`.coverage/raw/\`; report Istanbul: \`.coverage/report/\`; log run: \`.coverage/coverage.txt\`.
 `;
 
