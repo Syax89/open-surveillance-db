@@ -61,6 +61,16 @@ legal-emergency flows only (ADR 0021 §8), gated by
 fail-closed, returning `503` when none are configured (ADR 0003). The appeal
 workflow (ADR 0014) is retired in the community model (ADR 0021 §7.3).
 
+The moderation database layer is split by responsibility. `db/moderation.ts`
+is a barrel that re-exports the unchanged public API, so existing importers
+keep working; the implementation lives in `db/moderation/*.ts`: `types`
+(public types, reason codes), `permissions` (role → action matrix), `shared`
+(D1 access, queue queries), `community-review` (privacy-flag review SQL),
+`queue`, `listing` (dashboard queues, keyset pagination), `events`
+(append-only `moderation_events` writes), `camera-decision`,
+`correction-decision`, `camera-edit-decision` and `history` (correction
+history, public revisions).
+
 Submissions pass the pre-submit duplicate gate (ADR 0019): `POST
 /api/cameras` runs the nearby-duplicate check before storage and answers
 `409 Conflict` with `possibleDuplicates` when a `high`-strength candidate
