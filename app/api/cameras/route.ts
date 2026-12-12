@@ -395,7 +395,9 @@ export async function GET(request: Request) {
     // count=false (D1 rows-read optimization, 2026-08-12): same opt-out as
     // the bbox page — the client walk paginates on nextOffset, so the
     // full-set COUNT scan is skipped and `total` answers null.
-    const withCount = params.get("count") !== "false";
+    // count=stored (opt-in, home counter): the unfiltered total comes from the
+    // value saved once a day (db/cameras.ts refreshPublicCameraTotal).
+    const countMode: boolean | "stored" = params.get("count") === "false" ? false : params.get("count") === "stored" ? "stored" : true;
     // Facets are OPT-IN (QA#5 F2, t_ab0d4c75): the client never consumed
     // them (it derives kind options client-side via cameraKindsOf), yet they
     // cost 2 full-set aggregate queries on EVERY list read (GROUP BY kind +
@@ -409,7 +411,7 @@ export async function GET(request: Request) {
     } else if (params.get("facets") === "1") {
       facets = await getPublicCameraFacets();
     }
-    const page = await listPublicCamerasPage(filters, { limit, offset, count: withCount });
+    const page = await listPublicCamerasPage(filters, { limit, offset, count: countMode });
     // JSON list + optional facets (FRONTEND_PLAN § 3.2.2). The dataset
     // changes through moderation decisions, never live feeds: a bounded
     // 15-minute edge/browser cache with stale-while-revalidate keeps the

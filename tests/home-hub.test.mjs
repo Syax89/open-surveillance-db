@@ -401,7 +401,7 @@ test("usePublicCount performs exactly one fetch (/api/cameras?limit=1) and expos
   });
   const { result } = renderHook(() => usePublicCountMod.usePublicCount());
   await waitFor(() => assert.equal(result.current.total, 42));
-  assert.deepEqual(calls, ["/api/cameras?limit=1"], "usePublicCount must make exactly one lightweight fetch");
+  assert.deepEqual(calls, ["/api/cameras?limit=1&count=stored"], "usePublicCount must make exactly one lightweight fetch");
 });
 
 test("usePublicCount keeps the neutral placeholder on a failed fetch (no fake number)", async () => {
