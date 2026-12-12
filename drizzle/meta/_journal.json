@@ -337,6 +337,13 @@
       "when": 1794477287379,
       "tag": "0047_cameras_title_sort_key",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "6",
+      "when": 1797079823997,
+      "tag": "0048_public_stats",
+      "breakpoints": true
     }
   ]
 }

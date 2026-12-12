@@ -9,8 +9,9 @@ import { useEffect, useState } from "react";
  * without JS and without a client data dependency). The hero stat is a
  * progressive enhancement: the server renders a neutral placeholder and this
  * hook fetches the server `total` in a SINGLE lightweight request
- * (limit=1 → the API answers { records, total, nextOffset } with the server
- * total, never a first-page count) — no paginated walk, no full list.
+ * (limit=1&count=stored → the API answers { records, total, nextOffset };
+ * total is the value saved once a day, so a visit runs no COUNT) — no
+ * paginated walk, no full list.
  *
  * The shared data layer (use-public-cameras.ts) is deliberately NOT touched
  * (CTO gate, t_f24c3227): this hook is a standalone one-fetch counter, not a
@@ -29,7 +30,7 @@ export function usePublicCount(): { total: number | null; loading: boolean } {
 
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/cameras?limit=1")
+    fetch("/api/cameras?limit=1&count=stored")
       .then((response) => {
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         return response.json() as Promise<{ total?: unknown }>;

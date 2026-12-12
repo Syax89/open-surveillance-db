@@ -3,6 +3,7 @@ import { handleImageOptimization, DEFAULT_DEVICE_SIZES, DEFAULT_IMAGE_SIZES } fr
 import handler from "vinext/server/app-router-entry";
 import { DEFAULT_RETENTION_POLICY, runRetentionSweep, type RetentionSummary } from "../db/retention";
 import { sweepOidcExpired } from "../db/oidc";
+import { refreshPublicCameraTotal } from "../db/cameras";
 import type { Env, ExecutionContext, ScheduledController } from "./env";
 import { gatedPath, normalizeGatePath, requireModerationAuth, SCANNER_PATH_PATTERN } from "./gate";
 import { localeFromRequest, renderGateUnavailablePage, wantsHtml } from "./gate-page";
@@ -363,9 +364,11 @@ const worker = {
    * Scheduled jobs (cron binding in wrangler.jsonc):
    * - 03:00 UTC daily — retention sweep (ADR 0004 §3, ADR 0008 p.3): runs
    *   the retention job from db/retention.ts and the OIDC expiry sweep from
-   *   db/oidc.ts against the D1 binding. Both sweeps must never break the
-   *   request path: they run inside waitUntil and any failure is caught
-   *   and logged so the worker stays healthy (the next run retries).
+   *   db/oidc.ts against the D1 binding. It also saves the public record total
+   *   for the home counter (refreshPublicCameraTotal in db/cameras.ts). The
+   *   sweeps and the count refresh must never break the request path: they run
+   *   inside waitUntil and any failure is caught and logged so the worker stays
+   *   healthy (the next run retries).
    * - every minute — keep-warm tick (WARMUP_CRON): deliberate no-op that
    *   keeps an isolate alive between visitors (cold starts were the slow
    *   tail: ~1s on the first request after idle).
@@ -394,6 +397,18 @@ const worker = {
         })
         .catch((error) => {
           console.error("OIDC expiry sweep failed:", error);
+        }),
+    );
+    // The home counter reads a saved total, refreshed once a day here: the
+    // COUNT over the public records runs once, never on each visit. A failure
+    // is logged and the last saved value stays in place.
+    ctx.waitUntil(
+      refreshPublicCameraTotal()
+        .then((total) => {
+          console.log(`Public total refresh ok (${controller.cron}): ${total}`);
+        })
+        .catch((error) => {
+          console.error("Public total refresh failed (last saved value kept):", error);
         }),
     );
   },

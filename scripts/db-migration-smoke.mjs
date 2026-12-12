@@ -63,6 +63,9 @@ const expectedTables = [
   "community_settings",
   "camera_lifecycle_events",
   "camera_edit_requests",
+  // Saved public record total for the home counter (0048, daily cron): a
+  // fresh DB has no refresh yet, so the table must be empty (row check below).
+  "public_stats",
   // Multi-method auth — Fase A (0027): email verification tokens (hashed,
   // 24h TTL, single-use), WebAuthn passkeys (public keys only) and the
   // one-time recovery codes issued at passkey enrollment (hashed).

@@ -809,6 +809,18 @@ export const communitySettings = sqliteTable(
 );
 
 /**
+ * Saved public totals (migration 0048). One row per key; the public record
+ * count for the home counter is written once a day by the 03:00 UTC cron
+ * (worker/index.ts → refreshPublicCameraTotal) and read from here, so a visit
+ * never runs the full-table COUNT. A failed refresh keeps the last value.
+ */
+export const publicStats = sqliteTable("public_stats", {
+  key: text("key").primaryKey(),
+  value: integer("value").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
+/**
  * Public per-record lifecycle history (ADR 0021 §7, migration 0038).
  * Semantic, aggregate event types (`published`, `confirmed` (count),
  * `liked` (count), `gone-flagged`, `hidden` (reason + counts), `removed`
