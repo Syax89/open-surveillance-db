@@ -106,6 +106,15 @@ test("GET /api/cameras?count=false skips the COUNT scan and forwards total null 
   assert.deepEqual(await responseBody(response), { records: [cameraFixture], total: null, nextOffset: null }, "the null total passes through");
 });
 
+test("GET /api/cameras?count=stored forwards the saved-total mode to the db boundary (home counter, public_stats)", async () => {
+  stub("listPublicCamerasPage", async () => ({ records: [cameraFixture], total: 272380, nextOffset: 1 }));
+  const { GET } = await camerasRoute();
+  const response = await GET(apiRequest("/api/cameras?limit=1&count=stored"));
+  assert.equal(response.status, 200);
+  assert.deepEqual(callArgs("listPublicCamerasPage")[0], [{}, { limit: 1, offset: 0, count: "stored" }], "count=stored reaches the db boundary");
+  assert.equal((await responseBody(response)).total, 272380, "the saved total passes through unchanged");
+});
+
 test("GET /api/cameras?bbox=&count=false forwards the opt-out to the bbox page", async () => {
   stub("listPublicCamerasInBboxPage", async () => ({ records: [], total: null, nextOffset: null }));
   const { GET } = await camerasRoute();

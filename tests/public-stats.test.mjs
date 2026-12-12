@@ -132,6 +132,19 @@ test("the seed never overwrites a value saved by a refresh in the meantime", asy
   assert.equal(await cameras.readStoredPublicCameraTotal(), 9, "the refreshed value survives the seed");
 });
 
+test("the saved total counts only public records (pending, rejected and out-of-review records are excluded)", async () => {
+  const { database, cameras } = await freshRuntime();
+  addCameras(database, 2); // active, no review date: public
+  const insert = database.prepare(
+    "INSERT INTO cameras (title, title_sort_key, kind, status, latitude, longitude, source, updated, created_at, review_due_at) VALUES (?, ?, 'Dome', ?, 41.9, 12.49, 'Community report', ?, ?, ?)",
+  );
+  insert.run("Pending", "pending", "pending", DAY_1, DAY_1, null);
+  insert.run("Rejected", "rejected", "rejected", DAY_1, DAY_1, null);
+  insert.run("Overdue", "overdue", "active", DAY_1, DAY_1, "2026-11-01T00:00:00.000Z"); // review window closed before DAY_1
+  assert.equal(await cameras.refreshPublicCameraTotal(DAY_1), 2, "only the two public active records are saved");
+  assert.equal(await cameras.readStoredPublicCameraTotal(), 2);
+});
+
 test("filtered queries, the walk and default reads keep the exact live total", async () => {
   const { database, cameras } = await freshRuntime();
   addCameras(database, 5);
