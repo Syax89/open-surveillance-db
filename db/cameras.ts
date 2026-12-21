@@ -296,6 +296,33 @@ export type PublicCameraListPage = {
   decimated?: boolean;
 };
 
+/** The key of the saved public record total in `public_stats` (migration 0048). */
+export const PUBLIC_CAMERAS_TOTAL_KEY = "public_cameras_total";
+
+/**
+ * Recomputes the public record total and saves it (once a day, from the 03:00
+ * UTC cron). The COUNT runs here only; a failure throws before the upsert, so
+ * the last saved value stays in place.
+ */
+export async function refreshPublicCameraTotal(nowIso: string = new Date().toISOString()): Promise<number> {
+  const d1 = await getD1();
+  const { sql: publicPredicate, parameters } = publicCameraPredicate(nowIso);
+  const row = await d1.prepare(`SELECT COUNT(*) AS total FROM cameras WHERE ${publicPredicate}`).bind(...parameters).first<{ total: number }>();
+  const total = row?.total ?? 0;
+  await d1
+    .prepare("INSERT INTO public_stats (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at")
+    .bind(PUBLIC_CAMERAS_TOTAL_KEY, total, nowIso)
+    .run();
+  return total;
+}
+
+/** The saved public record total, or null when no refresh has run yet. */
+export async function readStoredPublicCameraTotal(): Promise<number | null> {
+  const d1 = await getD1();
+  const row = await d1.prepare("SELECT value FROM public_stats WHERE key = ?").bind(PUBLIC_CAMERAS_TOTAL_KEY).first<{ value: number }>();
+  return row && Number.isFinite(row.value) ? row.value : null;
+}
+
 /**
  * Paginated variant of listPublicCameras for the default JSON directory.
  *
@@ -309,7 +336,7 @@ export type PublicCameraListPage = {
  */
 export async function listPublicCamerasPage(
   nowIsoOrFilters?: string | PublicCameraFilters,
-  options: { limit: number; offset: number; count?: boolean } = { limit: PUBLIC_CAMERAS_PAGE_DEFAULT_LIMIT, offset: 0 },
+  options: { limit: number; offset: number; count?: boolean | "stored" } = { limit: PUBLIC_CAMERAS_PAGE_DEFAULT_LIMIT, offset: 0 },
 ): Promise<PublicCameraListPage> {
   const d1 = await getD1();
   // Same dual first argument as listPublicCameras: an ISO boundary string
@@ -384,8 +411,26 @@ export async function listPublicCamerasPage(
   
   let total: number | null = null;
   if (withCount) {
-    const countSql = `SELECT COUNT(*) AS total ${query}`;
-    total = await cachedCount(countSql, parameters, async () => (await d1.prepare(countSql).bind(...parameters).first<{ total: number }>())?.total ?? 0);
+    // count=stored (home counter, opt-in): the unfiltered total is read from
+    // the value saved by the daily refresh, so a visit runs no COUNT. Filtered
+    // queries and the directory walk never take this path: a stale total
+    // there would end a walk early.
+    const unfiltered = query === `FROM cameras WHERE ${publicPredicate}`;
+    const stored = options.count === "stored" && unfiltered ? await readStoredPublicCameraTotal() : null;
+    if (stored !== null) {
+      total = stored;
+    } else {
+      const countSql = `SELECT COUNT(*) AS total ${query}`;
+      total = await cachedCount(countSql, parameters, async () => (await d1.prepare(countSql).bind(...parameters).first<{ total: number }>())?.total ?? 0);
+      if (options.count === "stored" && unfiltered) {
+        // First read before any refresh: seed the row once. DO NOTHING keeps a
+        // fresher value written by the cron in the meantime.
+        await d1
+          .prepare("INSERT INTO public_stats (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO NOTHING")
+          .bind(PUBLIC_CAMERAS_TOTAL_KEY, total, new Date().toISOString())
+          .run();
+      }
+    }
 
     // Pagination guard (kanban t_e86c91c4): an offset at/beyond the dataset
     // total can never return records — answer an empty page WITHOUT running

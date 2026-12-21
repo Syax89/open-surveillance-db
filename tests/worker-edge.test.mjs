@@ -121,6 +121,20 @@ async function buildWorkerTree() {
       "}\n",
   );
 
+  // The scheduled() handler also runs the daily public_stats refresh from
+  // ../db/cameras. The real refresh SQL is covered by tests/public-stats.test.mjs;
+  // here a mock records the cron call and can simulate a failed refresh.
+  await writeFile(
+    path.join(dbDir, "cameras.mjs"),
+    "export const __calls = [];\n" +
+      "export const __state = { throw: false };\n" +
+      "export async function refreshPublicCameraTotal(...args) {\n" +
+      "  __calls.push(args);\n" +
+      "  if (__state.throw) throw new Error(\"refresh boom\");\n" +
+      "  return 0;\n" +
+      "}\n",
+  );
+
   // Session-based moderator login (ADR 0003 2026-10 amendment): the gate
   // imports ../db/auth (findSessionByToken) and ../db/users
   // (getUserByContributorId/roleAtLeast) to check a live osdb_session cookie
@@ -189,6 +203,10 @@ async function buildWorkerTree() {
       `from "${pathToFileURL(path.join(dbDir, "oidc.mjs")).href}"`,
     )
     .replace(
+      /from\s*["']\.\.\/db\/cameras["']/g,
+      `from "${pathToFileURL(path.join(dbDir, "cameras.mjs")).href}"`,
+    )
+    .replace(
       /from\s*["']\.\.\/db\/auth["']/g,
       `from "${pathToFileURL(path.join(dbDir, "auth.mjs")).href}"`,
     )
@@ -253,9 +271,10 @@ async function loadWorker() {
   const app = await import(pathToFileURL(path.join(tree, "mocks", "app-router-entry.mjs")).href);
   const retention = await import(pathToFileURL(path.join(tree, "db", "retention.mjs")).href);
   const oidc = await import(pathToFileURL(path.join(tree, "db", "oidc.mjs")).href);
+  const cameras = await import(pathToFileURL(path.join(tree, "db", "cameras.mjs")).href);
   const auth = await import(pathToFileURL(path.join(tree, "db", "auth.mjs")).href);
   const users = await import(pathToFileURL(path.join(tree, "db", "users.mjs")).href);
-  return { worker: workerModule.default, image, app, retention, oidc, auth, users };
+  return { worker: workerModule.default, image, app, retention, oidc, cameras, auth, users };
 }
 
 /** Minimal Env shaped by the worker's Env interface. */
@@ -289,11 +308,14 @@ function request(pathAndQuery, { method = "GET", headers = {}, body } = {}) {
 }
 
 beforeEach(async () => {
-  const { image, app, retention, oidc, auth, users } = await loadWorker();
+  const { image, app, retention, oidc, cameras, auth, users } = await loadWorker();
   image.__calls.length = 0;
   app.__calls.length = 0;
   retention.__calls.length = 0;
   oidc.__calls.length = 0;
+  cameras.__calls.length = 0;
+  cameras.__state.throw = false;
+  oidc.__state.throw = false;
   auth.__state.session = null;
   auth.__state.shouldThrow = false;
   users.__state.usersByContributorId = {};
@@ -2008,8 +2030,8 @@ test("/_vinext/image is routed to the image optimizer with the configured widths
 // Scheduled cron: retention sweep + OIDC expiry sweep (B1 review fix, PR #235)
 // ---------------------------------------------------------------------------
 
-test("scheduled() runs both the retention sweep and the OIDC expiry sweep", async () => {
-  const { worker, retention, oidc } = await loadWorker();
+test("scheduled() runs the retention sweep, the OIDC expiry sweep and the public count refresh", async () => {
+  const { worker, retention, oidc, cameras } = await loadWorker();
   const waitUntilCalls = [];
   const ctxObj = {
     waitUntil(promise) {
@@ -2022,13 +2044,14 @@ test("scheduled() runs both the retention sweep and the OIDC expiry sweep", asyn
 
   assert.equal(retention.__calls.length, 1, "retention sweep must run from the cron");
   assert.equal(oidc.__calls.length, 1, "OIDC expiry sweep must run from the cron (B1)");
+  assert.equal(cameras.__calls.length, 1, "the public_stats refresh must run from the daily cron");
   // The OIDC sweep takes the default `now` (expired rows are removed by
   // expires_at <= now, so the wall clock is the correct boundary).
   assert.deepEqual(oidc.__calls[0], []);
 });
 
 test("scheduled() keeps working when the OIDC expiry sweep throws (sweeps are isolated)", async () => {
-  const { worker, retention, oidc } = await loadWorker();
+  const { worker, retention, oidc, cameras } = await loadWorker();
   oidc.__state.throw = true;
   const waitUntilCalls = [];
   const ctxObj = {
@@ -2044,10 +2067,28 @@ test("scheduled() keeps working when the OIDC expiry sweep throws (sweeps are is
   await Promise.allSettled(waitUntilCalls);
   assert.equal(retention.__calls.length, 1, "retention sweep must run even if the OIDC sweep fails");
   assert.equal(oidc.__calls.length, 1, "the OIDC sweep is wired and was attempted");
+  assert.equal(cameras.__calls.length, 1, "a failing OIDC sweep must not block the public count refresh");
+});
+
+test("scheduled() keeps working when the public count refresh throws (last saved value stays)", async () => {
+  const { worker, retention, oidc, cameras } = await loadWorker();
+  cameras.__state.throw = true;
+  const waitUntilCalls = [];
+  const ctxObj = {
+    waitUntil(promise) {
+      waitUntilCalls.push(promise);
+    },
+    passThroughOnException() {},
+  };
+  await worker.scheduled({ cron: "0 3 * * *" }, testEnv(), ctxObj);
+  await Promise.allSettled(waitUntilCalls);
+  assert.equal(cameras.__calls.length, 1, "the refresh is attempted");
+  assert.equal(retention.__calls.length, 1, "retention sweep must run even if the count refresh fails");
+  assert.equal(oidc.__calls.length, 1, "OIDC sweep must run even if the count refresh fails");
 });
 
 test("scheduled() keep-warm tick is a no-op: no sweep runs on the every-minute cron", async () => {
-  const { worker, retention, oidc } = await loadWorker();
+  const { worker, retention, oidc, cameras } = await loadWorker();
   const waitUntilCalls = [];
   const ctxObj = {
     waitUntil(promise) {
@@ -2060,6 +2101,7 @@ test("scheduled() keep-warm tick is a no-op: no sweep runs on the every-minute c
   assert.equal(waitUntilCalls.length, 0, "the keep-warm tick must not schedule any work");
   assert.equal(retention.__calls.length, 0, "retention sweep must NOT run on the keep-warm tick");
   assert.equal(oidc.__calls.length, 0, "OIDC expiry sweep must NOT run on the keep-warm tick");
+  assert.equal(cameras.__calls.length, 0, "the public count refresh must NOT run on the keep-warm tick");
 });
 
 // ---------------------------------------------------------------------------

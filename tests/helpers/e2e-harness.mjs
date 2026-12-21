@@ -319,6 +319,10 @@ async function buildTree() {
       // stubbed as before.
       .replace(/from\s*["']\.\.\/db\/retention["']/g, `from "${pathToFileURL(path.join(tree, "db", "retention.mjs")).href}"`)
       .replace(/from\s*["']\.\.\/db\/oidc["']/g, `from "${pathToFileURL(path.join(tree, "db", "oidc.mjs")).href}"`)
+      // The scheduled() handler also calls refreshPublicCameraTotal from
+      // db/cameras (daily public_stats refresh), so the worker needs the
+      // real db/cameras.mjs compiled above.
+      .replace(/from\s*["']\.\.\/db\/cameras["']/g, `from "${pathToFileURL(path.join(tree, "db", "cameras.mjs")).href}"`)
       // Session-based moderator login (ADR 0003 2026-10 amendment): the gate
       // reuses the SAME real db/auth.mjs and db/users.mjs already compiled
       // into the tree for the route handlers (REAL_DB_MODULES above), and
